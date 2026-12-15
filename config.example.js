@@ -3,7 +3,6 @@
 window.WRAPPED_CONFIG = {
   name: '',          // your name for the title ("Grant's 2026 Wrapped"); editable on the page
   omdbKey: '',       // https://www.omdbapi.com/apikey.aspx (free: 1,000 requests/day)
-  omdbDailyCap: 900, // stop calling OMDb after this many requests per day in this browser
   tmdbToken: '',     // TMDb API Read Access Token (preferred)
   tmdbKey: '',       // TMDb v3 API key (used if the token is blank)
 };

@@ -283,7 +283,7 @@ footer { color: var(--text-2); font-size: 12px; padding: 48px 0 40px; }
 const CFG = window.WRAPPED_CONFIG || {};
 const EMBED = window.WRAPPED_EMBED || null;   // present only in exported pages
 const IS_EXPORT = !!EMBED;
-const LS = { files: 'wrapped.files.v1', cache: 'wrapped.cache.v1', usage: 'wrapped.omdbUsage.v1',
+const LS = { files: 'wrapped.files.v1', cache: 'wrapped.cache.v1',
              name: 'wrapped.name.v1', ui: 'wrapped.ui.v1', hidden: 'wrapped.hiddenPresets.v1' };
 // Hosted copies can ship the site owner's CSVs (default-data.js, built by the GitHub Action).
 // Those files are never saved to the visitor's storage, so updates to the repo show up for everyone.
@@ -523,21 +523,15 @@ async function fetchTmdb(job) {
   setCache(job.id, 'tmdb', d ? (isTv ? trimTv(d) : trimMovie(d)) : { miss: 1 });
 }
 
-// OMDb has a hard daily limit, so count every request (per local day) and stop at the cap.
-function omdbUsage() {
-  const today = dayKey(new Date()); const u = load(LS.usage, null);
-  return u && u.date === today ? u : { date: today, count: 0 };
-}
-const omdbCap = () => CFG.omdbDailyCap || 900;
+// OMDb has a daily limit per key. When OMDb says it's reached, stop calling it for this run;
+// titles still missing OMDb details are fetched on a later visit.
 let omdbStopped = false;
 async function fetchOmdb(job) {
-  const u = omdbUsage();
-  if (omdbStopped || u.count >= omdbCap()) { omdbStopped = true; return; }
-  u.count++; save(LS.usage, u);
+  if (omdbStopped) return;
   const r = await fetch('https://www.omdbapi.com/?i=' + encodeURIComponent(job.id) + '&plot=short&apikey=' + encodeURIComponent(CFG.omdbKey));
   const d = await r.json();
   if (d.Response === 'False') {
-    if (/limit/i.test(d.Error || '')) { omdbStopped = true; u.count = Math.max(u.count, omdbCap()); save(LS.usage, u); return; }
+    if (/limit/i.test(d.Error || '')) { omdbStopped = true; return; }
     setCache(job.id, 'omdb', { miss: 1 }); return;
   }
   const na = v => (v && v !== 'N/A') ? v : '';
@@ -1450,6 +1444,7 @@ function bindEvents() {
 
 // ======================= init =======================
 function init() {
+  if (!IS_EXPORT) try { localStorage.removeItem('wrapped.omdbUsage.v1'); } catch (e) {}   // old request counter, no longer used
   if (EMBED) { state.files = EMBED.files || []; state.cache = EMBED.cache || {}; state.name = EMBED.name || ''; }
   else {
     state.files = presetFiles().concat(load(LS.files, []).map(f => Object.assign({ owner: ME }, f, { preset: false })));
