@@ -1,0 +1,1473 @@
+<!doctype html>
+<!-- Copyright 2026 Grant. Movie & TV Wrapped. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wrapped</title>
+<style id="app-style">
+:root {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --surface-2: #222222; --surface-3: #2c2c2c;
+  --text: #efefef; --text-2: #9c9c9c; --grid: #303030; --axis: #474747;
+  --border: rgba(255,255,255,.10);
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+  --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+  --h0: #262626; --h1: #1757ac; --h2: #2370cd; --h3: #519ced; --h4: #9dc8f7;
+  --accent: linear-gradient(100deg, #338ced 0%, #9887ef 45%, #e24d8b 100%);
+  --radius: 14px;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--page); color: var(--text); }
+body { line-height: 1.4; }
+button { font: inherit; color: inherit; }
+a { color: var(--s1); }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+/* ---------- top bar ---------- */
+.topbar { position: sticky; top: 0; z-index: 20; background: rgba(11,11,11,.92);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+.topbar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-top: 10px; padding-bottom: 10px; }
+.brand { font-weight: 800; letter-spacing: -.02em; font-size: 18px; background: var(--accent);
+  -webkit-background-clip: text; background-clip: text; color: transparent; margin-right: 4px; }
+.group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.group-label { font-size: 12px; color: var(--text-2); text-transform: uppercase; letter-spacing: .06em; margin-right: 2px; }
+.chip { border: 1px solid var(--border); background: var(--surface); border-radius: 999px;
+  padding: 5px 12px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.chip:hover { background: var(--surface-2); }
+.chip[aria-pressed="true"] { background: var(--text); color: #0b0b0b; border-color: var(--text); }
+.chip:disabled { opacity: .4; cursor: not-allowed; }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.seg .chip { border: 0; border-radius: 0; }
+.btn { border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px; padding: 6px 12px;
+  font-size: 13px; cursor: pointer; }
+.btn:hover { background: var(--surface-3); }
+.btn.primary { background: var(--text); color: #0b0b0b; border-color: var(--text); font-weight: 600; }
+.spacer { flex: 1; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: auto; }
+.menu { position: relative; }
+.menu summary { list-style: none; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu-items { position: absolute; right: 0; top: 36px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 6px; min-width: 230px; display: flex; flex-direction: column; z-index: 30; }
+.menu-items button { text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.menu-items button:hover { background: var(--surface-2); }
+.files { display: flex; gap: 6px; flex-wrap: wrap; }
+.file-chip { font-size: 12px; color: var(--text-2); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; padding: 2px 4px 2px 8px; display: inline-flex; align-items: center; gap: 4px; }
+.file-chip button { background: none; border: 0; cursor: pointer; color: var(--text-2); padding: 0 4px; font-size: 14px; }
+.file-chip button:hover { color: var(--text); }
+.owner-tag { font-weight: 700; color: var(--text); margin-right: 5px; }
+.file-add { font: inherit; font-size: 16px; line-height: 1; width: 26px; min-height: 22px; border-radius: 6px; cursor: pointer;
+  color: var(--text-2); background: none; border: 1px dashed var(--border); display: inline-flex; align-items: center; justify-content: center; }
+.file-add:hover { color: var(--text); border-color: var(--text-2); background: var(--surface); }
+.status { font-size: 12px; color: var(--text-2); display: flex; align-items: center; gap: 8px; }
+.progress { width: 120px; height: 4px; background: var(--surface-3); border-radius: 2px; overflow: hidden; }
+.progress > div { height: 100%; background: var(--s1); }
+
+/* ---------- hero ---------- */
+.hero { position: relative; overflow: hidden; padding: 80px 0 48px; }
+.mosaic { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px;
+  opacity: .22; transform: rotate(-6deg) scale(1.25); pointer-events: none; }
+.mosaic img { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 6px; display: block; }
+.hero::after { content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, rgba(11,11,11,.55) 0%, rgba(11,11,11,.95) 75%); pointer-events: none; }
+.hero .wrap { position: relative; z-index: 1; }
+.hero h1 { font-size: clamp(40px, 7vw, 88px); line-height: 1; letter-spacing: -.04em; margin: 0 0 12px; font-weight: 850; }
+.hero h1 .grad { background: var(--accent); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero .name { outline: none; border-bottom: 2px dashed transparent; }
+.hero .name:hover, .hero .name:focus { border-bottom-color: var(--text-2); }
+.hero .sub { color: var(--text-2); font-size: 18px; margin: 0 0 32px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.tile { background: rgba(25,25,25,.85); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.tile .v { font-size: 34px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+.tile .l { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+
+/* ---------- sections ---------- */
+section.sec { padding: 56px 0 8px; }
+.sec-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 20px; }
+.sec-num { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.sec h2 { font-size: clamp(28px, 4vw, 44px); letter-spacing: -.03em; margin: 0; font-weight: 800; }
+.sec h3 { font-size: 18px; margin: 28px 0 12px; letter-spacing: -.01em; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.card, .fig { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin: 0; min-width: 0; }
+.fig figcaption { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; gap: 10px; }
+.fig-title { font-weight: 650; font-size: 15px; }
+.fig-note { font-size: 12px; color: var(--text-2); margin: -4px 0 10px; }
+.link { background: none; border: 0; color: var(--text-2); font-size: 12px; cursor: pointer; text-decoration: underline; padding: 0; }
+.link:hover { color: var(--text); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+table.data { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.data th, table.data td { padding: 5px 8px; border-bottom: 1px solid var(--grid); text-align: right; }
+table.data th:first-child, table.data td:first-child { text-align: left; }
+table.data th { color: var(--text-2); font-weight: 600; }
+.cols { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 20px; }
+.col-head { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 20px; margin-bottom: 12px; }
+.swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+.empty-note { color: var(--text-2); font-size: 14px; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--text); text-decoration: underline; cursor: pointer; }
+
+/* ---------- charts ---------- */
+svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+svg.chart text { font-size: 11px; fill: var(--text-2); font-family: inherit; }
+svg.chart text.val { fill: var(--text); font-weight: 600; }
+svg.chart .grid { stroke: var(--grid); stroke-width: 1; }
+svg.chart .axis { stroke: var(--axis); stroke-width: 1; }
+svg.chart .hit { fill: transparent; }
+svg.chart .hit:hover { fill: rgba(255,255,255,.04); }
+svg.chart .xhair { stroke: var(--text-2); stroke-width: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-2); margin-bottom: 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.hbars { display: flex; flex-direction: column; gap: 8px; }
+.hrow { display: grid; grid-template-columns: minmax(70px, 32%) 1fr; gap: 10px; align-items: center; }
+.hlabel { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.htrack { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hline { display: flex; align-items: center; gap: 6px; min-height: 14px; }
+.hline:hover .hbar { opacity: .8; }
+.hbar { height: 12px; border-radius: 0 4px 4px 0; flex: none; }
+.hval { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.heat-wrap { overflow-x: auto; }
+.heat-year { font-weight: 700; margin: 10px 0 4px; display: flex; align-items: center; gap: 8px; }
+.heat-key { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-2); margin-top: 8px; }
+.heat-key i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
+svg.heat rect.day { rx: 2px; }
+svg.heat text.dow { font-size: 9.5px; }
+#tooltip { position: fixed; z-index: 100; pointer-events: none; background: #efefef; color: #191919;
+  padding: 7px 10px; border-radius: 8px; font-size: 12px; white-space: pre-line; max-width: 300px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.45); line-height: 1.4; }
+
+/* ---------- callouts ---------- */
+.callouts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.callout { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px;
+  display: flex; gap: 12px; align-items: center; min-width: 0; text-align: left; }
+button.callout { cursor: pointer; }
+button.callout:hover { background: var(--surface-2); }
+.callout .c-val { font-size: 22px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+.callout .c-lbl { font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+.callout .c-sub { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+.callout .mini { width: 46px; flex: none; }
+.pairs { margin: 0; padding-left: 20px; font-size: 14px; }
+.pairs li { margin: 5px 0; }
+.pairs .ct { color: var(--text-2); }
+
+/* ---------- posters ---------- */
+.poster { position: relative; aspect-ratio: 2/3; border-radius: 10px; overflow: hidden; background: var(--surface-3); }
+.poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.poster-fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: 8px; font-size: 13px; font-weight: 700; background: linear-gradient(160deg, #2c2c2c, #191919); color: var(--text-2); }
+.badge { position: absolute; top: 6px; right: 6px; background: rgba(11,11,11,.85); color: var(--text);
+  font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+.fold { margin-top: 24px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.fold > summary { list-style: none; cursor: pointer; padding: 14px 16px; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: ''; width: 7px; height: 7px; border-right: 2px solid var(--text-2); border-bottom: 2px solid var(--text-2); transform: rotate(-45deg); transition: transform .15s; flex: none; }
+.fold[open] > summary::before { transform: rotate(45deg); }
+.fold > summary:hover { background: var(--surface-2); border-radius: 12px; }
+.fold > summary .fold-hint { margin-left: auto; font-weight: 400; font-size: 13px; color: var(--text-2); }
+.fold[open] > summary .fold-hint .when-closed, .fold:not([open]) > summary .fold-hint .when-open { display: none; }
+.fold-body { padding: 4px 16px 16px; }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+.pgrid.small { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; }
+.pcard { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; min-width: 0; display: flex; flex-direction: column; justify-content: flex-start; align-self: start; color: inherit; font: inherit; }
+.pcard:hover .poster img { transform: scale(1.04); }
+.pcard .poster img { transition: transform .25s; }
+.pc-top { font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: .06em; margin-top: 8px; }
+.pc-title { font-weight: 700; font-size: 14px; line-height: 1.25; margin-top: 2px; }
+.pc-sub { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+.pc-btn { background: none; border: 0; padding: 0; margin: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; width: 100%; display: block; }
+.pc-btn:hover .pc-title { text-decoration: underline; }
+.pc-q { background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 5px; text-align: left; }
+.pc-q .q { width: 13px; height: 13px; border-radius: 50%; border: 1px solid var(--text-2); font-size: 9px; line-height: 11px; text-align: center; letter-spacing: 0; flex: none; }
+.pc-q:hover, .pc-q[aria-expanded="true"] { color: var(--text); }
+.pc-q:hover .q, .pc-q[aria-expanded="true"] .q { border-color: var(--text); }
+.pc-info { font-size: 12px; line-height: 1.4; color: var(--text); background: var(--surface-3); border-radius: 8px; padding: 8px 10px; margin: 6px 0 4px; }
+.pc-info-ties { display: block; margin-top: 4px; color: var(--text-2); }
+button.pc-tie { background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px; }
+button.pc-tie:hover, button.pc-tie[aria-expanded="true"] { color: var(--text); }
+.tie-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding: 8px; background: var(--surface-3); border-radius: 8px; }
+.tie-row { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit; font-size: 12px; text-align: left; }
+.tie-row:hover span:last-child { text-decoration: underline; }
+.tie-thumb { width: 26px; flex: none; }
+.tie-thumb .poster { border-radius: 3px; }
+.tie-thumb .poster-fallback { font-size: 0; }
+.pc-tie { font-size: 12px; color: var(--text-2); margin-top: 2px; font-style: italic; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.schip { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--surface-3); color: var(--text); }
+.schip.re { background: var(--text); color: #0b0b0b; font-weight: 700; }
+
+/* ---------- people ---------- */
+.people-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.person-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; min-width: 0; }
+.person-top { display: flex; gap: 14px; align-items: center; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; width: 100%; }
+.avatar { position: relative; border-radius: 50%; overflow: hidden; background: var(--surface-3); flex: none; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar .initials { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--text-2); }
+[hidden] { display: none !important; }
+.avatar.lg { width: 92px; height: 92px; font-size: 26px; }
+.avatar.sm { width: 34px; height: 34px; font-size: 12px; }
+.person-name { font-size: 18px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; }
+.person-metric { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+.runners { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--grid); display: flex; flex-direction: column; gap: 8px; }
+.runners button { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; cursor: pointer; width: 100%; text-align: left; font-size: 13px; }
+.runners .rk { color: var(--text-2); width: 14px; font-variant-numeric: tabular-nums; }
+.runners .nmw { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.runners .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.runners .mt { color: var(--text-2); white-space: nowrap; font-size: 12px; }
+.runners button:hover .nm { text-decoration: underline; }
+
+/* ---------- modal ---------- */
+dialog#modal { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 18px;
+  padding: 0; width: min(860px, 94vw); max-height: 90vh; }
+dialog#modal::backdrop { background: rgba(0,0,0,.7); }
+.m-body { padding: 24px; overflow: auto; max-height: 90vh; }
+.m-close { position: sticky; top: 0; float: right; background: var(--surface-3); border: 0; border-radius: 50%; width: 32px; height: 32px; cursor: pointer; font-size: 18px; }
+.m-head { display: flex; gap: 22px; align-items: flex-start; }
+.m-head .poster { width: 180px; flex: none; }
+.m-title { font-size: 30px; font-weight: 850; letter-spacing: -.03em; margin: 0 0 4px; line-height: 1.1; }
+.m-meta { color: var(--text-2); font-size: 14px; margin-bottom: 12px; }
+.m-scores { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.score { background: var(--surface-3); border-radius: 8px; padding: 6px 10px; font-size: 12px; color: var(--text-2); }
+.score b { display: block; font-size: 18px; color: var(--text); }
+.m-plot { font-size: 14px; margin: 0 0 12px; }
+.m-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 14px; margin: 0; }
+.m-dl dt { color: var(--text-2); }
+.m-dl dd { margin: 0; }
+.cast-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; margin-top: 8px; }
+.cast-row button { background: none; border: 0; padding: 0; cursor: pointer; text-align: center; font-size: 12px; }
+.cast-row .avatar { width: 72px; height: 72px; margin: 0 auto 6px; font-size: 20px; }
+.cast-row .ch { color: var(--text-2); }
+
+/* ---------- empty state / misc ---------- */
+.dropzone { margin: 60px auto; max-width: 720px; border: 2px dashed var(--axis); border-radius: 20px; padding: 48px 32px; text-align: center; }
+.dropzone h1 { font-size: 44px; letter-spacing: -.03em; margin: 0 0 8px; }
+.dropzone ol { text-align: left; color: var(--text-2); display: inline-block; margin: 16px 0; }
+body.dragging .dropzone, body.dragging::after { border-color: var(--s1); }
+body.dragging::after { content: "Drop CSV files to import"; position: fixed; inset: 12px; border: 3px dashed var(--s1); border-radius: 20px;
+  background: rgba(11,11,11,.85); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; z-index: 200; }
+.delta { font-size: 12px; color: var(--text-2); white-space: nowrap; }
+footer { color: var(--text-2); font-size: 12px; padding: 48px 0 40px; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: #0b0b0b;
+  padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 300; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
+@media (max-width: 760px) { .cols { grid-template-columns: 1fr; } .m-head { flex-direction: column; } }
+
+/* ---------- print (light) ---------- */
+@media print {
+  :root { color-scheme: light; --page: #ffffff; --surface: #ffffff; --surface-2: #f5f5f5; --surface-3: #efefef;
+    --text: #191919; --text-2: #666666; --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,.12);
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+    --h0: #efefef; --h1: #b6d5f8; --h2: #84b9f3; --h3: #338ced; --h4: #1757ac; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .topbar, .link, .m-close, .no-print { display: none !important; }
+  .hero { padding: 24px 0; } .mosaic, .hero::after { display: none; }
+  .tile { background: var(--surface); }
+  section.sec { padding-top: 24px; break-inside: auto; }
+  .fig, .card, .person-card, .callout, .pcard { break-inside: avoid; }
+  .sec-head { break-after: avoid; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="tooltip" role="tooltip" hidden></div>
+<dialog id="modal"></dialog>
+<script src="config.js"></script>
+<script src="details-cache.js"></script>
+<script src="default-data.js" onerror="this.remove()"></script>
+<script id="app-script">
+(function () {
+'use strict';
+
+// ======================= config & storage =======================
+const CFG = window.WRAPPED_CONFIG || {};
+const EMBED = window.WRAPPED_EMBED || null;   // present only in exported pages
+const IS_EXPORT = !!EMBED;
+const LS = { files: 'wrapped.files.v1', cache: 'wrapped.cache.v1', usage: 'wrapped.omdbUsage.v1',
+             name: 'wrapped.name.v1', ui: 'wrapped.ui.v1', hidden: 'wrapped.hiddenPresets.v1' };
+// Hosted copies can ship the site owner's CSVs (default-data.js, built by the GitHub Action).
+// Those files are never saved to the visitor's storage, so updates to the repo show up for everyone.
+const DEF = (!window.WRAPPED_EMBED && window.WRAPPED_DEFAULT) || null;
+const TMDB_IMG = 'https://image.tmdb.org/t/p/';
+const memStore = {};
+// Exported pages keep everything in memory so they never overwrite the main app's saved data.
+function load(key, def) {
+  try { const v = IS_EXPORT ? memStore[key] : localStorage.getItem(key); return v == null ? def : JSON.parse(v); }
+  catch (e) { return def; }
+}
+function save(key, val) {
+  const s = JSON.stringify(val);
+  if (IS_EXPORT) { memStore[key] = s; return; }
+  try { localStorage.setItem(key, s); } catch (e) { console.warn('Could not save ' + key, e); toast('Browser storage is full; some data was not saved.'); }
+}
+
+// ======================= helpers =======================
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = v => { if (v == null || v === '') return null; const n = parseFloat(String(v).replace(/[$,%]/g, '')); return isFinite(n) ? n : null; };
+const splitList = v => v ? String(v).split(',').map(s => s.trim()).filter(Boolean) : [];
+const parseDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const listDate = s => { const d = parseDate(s); return d ? addDays(d, -1) : null; };   // Created/Modified only
+const daysBetween = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
+const dayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const dayOfYear = d => daysBetween(new Date(d.getFullYear(), 0, 1), d);   // 0-based
+const daysInYear = y => daysBetween(new Date(y, 0, 1), new Date(y + 1, 0, 1));
+const fmtN = n => Math.round(n).toLocaleString('en-US');
+const fmt1 = n => (Math.round(n * 10) / 10).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+const fmtDate = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const fmtDateY = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const fmtMoney = n => n >= 1e9 ? '$' + fmt1(n / 1e9) + 'B' : n >= 1e6 ? '$' + fmtN(n / 1e6) + 'M' : n >= 1e3 ? '$' + fmtN(n / 1e3) + 'K' : '$' + fmtN(n);
+const fmtHours = m => { const h = m / 60; return h >= 10 ? fmtN(h) : fmt1(h); };
+const plural = (n, w, p) => fmtN(n) + ' ' + (Math.round(n) === 1 ? w : (p || w + 's'));
+const sum = (a, f) => a.reduce((t, x) => t + (f(x) || 0), 0);
+const avg = (a, f) => { const v = a.map(f).filter(x => x != null && isFinite(x)); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : null; };
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DOW_LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const dowIdx = d => (d.getDay() + 6) % 7;   // Monday = 0
+function countBy(items, keyFn) {
+  const m = new Map();
+  for (const it of items) for (const k of [].concat(keyFn(it))) if (k != null && k !== '') m.set(k, (m.get(k) || 0) + 1);
+  return m;
+}
+const ranked = m => [...m.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
+let langNames, regionNames;
+try { langNames = new Intl.DisplayNames(['en'], { type: 'language' }); regionNames = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) { /* older browser */ }
+const langName = c => { if (!c || c === 'xx') return null; try { return langNames ? langNames.of(c) : c; } catch (e) { return c; } };
+const regionName = c => { try { return regionNames ? regionNames.of(c) : c; } catch (e) { return c; } };
+let uid = 0;
+const nextId = p => (p || 'u') + (++uid);
+function toast(msg, ms) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), ms || 3500);
+}
+
+// ======================= CSV =======================
+function parseCSV(text) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);   // strip byte-order mark
+  const rows = []; let row = [], field = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
+      else field += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); rows.push(row); row = []; field = '';
+    } else field += c;
+  }
+  if (field || row.length) { row.push(field); rows.push(row); }
+  const head = (rows.shift() || []).map(h => h.trim());
+  return rows.filter(r => r.length > 1 || (r[0] || '').trim())
+             .map(r => Object.fromEntries(head.map((h, i) => [h, r[i] == null ? '' : r[i]])));
+}
+// Keep only the columns we use, accepting a few alternate IMDb header names.
+function normalizeRow(r) {
+  const g = (...names) => { for (const n of names) if (r[n] != null && String(r[n]).trim() !== '') return String(r[n]).trim(); return ''; };
+  const created = g('Created', 'Date Added', 'Date Rated');
+  return {
+    id: g('Const', 'tconst', 'IMDb ID'), created, modified: g('Modified') || created,
+    desc: g('Description'), title: g('Title', 'Primary Title'), originalTitle: g('Original Title'),
+    type: g('Title Type'), imdb: num(g('IMDb Rating')), runtime: num(g('Runtime (mins)')),
+    year: num(g('Year')), genres: g('Genres'), votes: num(g('Num Votes')), release: g('Release Date'),
+    directors: g('Directors'), yourRating: num(g('Your Rating')),
+  };
+}
+
+// ======================= model =======================
+const TV_TYPES = /^tv (mini[- ]?)?series$/i;
+const SKIP_TYPES = /video game|podcast|episode|music video/i;
+const NUMWORDS = { once: 1, one: 1, twice: 2, two: 2, thrice: 3, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+
+// "Twice", "Three times", "3x", "x3", "4 times" -> number of watches.
+function parseTimes(desc) {
+  const s = (desc || '').toLowerCase();
+  let m = /(\d+)\s*(?:x|times?)\b/.exec(s) || /\bx\s*(\d+)\b/.exec(s);
+  if (m) return Math.max(1, Math.min(50, +m[1]));
+  m = /\b(once|twice|thrice)\b/.exec(s); if (m) return NUMWORDS[m[1]];
+  m = /\b(one|two|three|four|five|six|seven|eight|nine|ten)\s+times?\b/.exec(s); if (m) return NUMWORDS[m[1]];
+  return 1;
+}
+
+let model = { movies: [], shows: [], watches: [], years: [] };
+
+function makeItem(r) {
+  return Object.assign({}, r, {
+    genresList: splitList(r.genres), directorsList: splitList(r.directors),
+    // IMDb's Created/Modified dates run one day ahead of the actual watch day, so shift them back a day.
+    createdD: listDate(r.created), modifiedD: listDate(r.modified) || listDate(r.created),
+    releaseD: parseDate(r.release),
+  });
+}
+
+function rebuildModel() {
+  const seen = new Set(); const movies = [], shows = [], watches = [];
+  for (const f of state.files) for (const r of f.rows) {
+    const key = ownerOf(f) + '|' + r.id + '|' + r.created;
+    if (!r.id || !r.created || seen.has(key) || SKIP_TYPES.test(r.type)) continue;
+    seen.add(key);
+    const it = makeItem(r);
+    if (!it.createdD) continue;
+    it.owner = ownerOf(f);
+    if (TV_TYPES.test(r.type)) {
+      it.kind = 'tv';
+      it.yearKey = it.createdD.getFullYear();
+      it.seasons = (r.desc.match(/\d+/g) || []).map(Number);
+      it.seasonViews = it.seasons.length || 1;
+      const sc = countBy(it.seasons, x => x);
+      it.uniqueSeasons = sc.size || 1;
+      it.rewatchedSeasons = [...sc.entries()].filter(e => e[1] > 1).map(e => e[0]);
+      shows.push(it);
+    } else {
+      it.kind = 'movie';
+      it.times = parseTimes(r.desc);
+      // First watch = Created, last watch = Modified (when the note was last edited);
+      // any watches in between are spread evenly between the two dates.
+      const a = it.createdD, b = it.modifiedD > a ? it.modifiedD : a, span = daysBetween(a, b);
+      it.watches = [];
+      for (let i = 0; i < it.times; i++) {
+        const d = it.times === 1 ? a : addDays(a, Math.round(span * i / (it.times - 1)));
+        const w = { item: it, date: d, n: i + 1, est: i > 0 && i < it.times - 1 };
+        it.watches.push(w); watches.push(w);
+      }
+      movies.push(it);
+    }
+  }
+  watches.sort((x, y) => x.date - y.date);
+  const years = new Set(watches.map(w => w.date.getFullYear()));
+  shows.forEach(s => years.add(s.yearKey));
+  model = { movies, shows, watches, years: [...years].sort((a, b) => a - b) };
+}
+
+// ----- owners: whose files these are. 'me' = files the visitor imported; presets carry the owner's name.
+const ME = 'me';
+const ownerOf = f => f.owner || ME;
+const ownerLabel = k => k === ME ? (state.name || 'You') : k;
+const ownerKeys = () => { const ks = [...new Set(state.files.map(ownerOf))]; return ks.filter(k => k !== ME).concat(ks.includes(ME) ? [ME] : []); };
+const OWNER_SWATCH = [7, 4, 5, 3, 8, 6, 1, 2];
+const ownerColor = k => 'var(--s' + OWNER_SWATCH[ownerKeys().indexOf(k) % 8] + ')';
+let curOwners = [];   // owners shown in the current render (ordered)
+// One color per person; with several years each person-year gets its own (same in every chart).
+const pairColor = (o, y, years) => years.length === 1 ? ownerColor(o) : 'var(--s' + (((curOwners.indexOf(o) * years.length + years.indexOf(y)) % 8) + 1) + ')';
+const ownerYears = os => [...new Set(model.watches.filter(w => os.includes(w.item.owner)).map(w => w.date.getFullYear())
+  .concat(model.shows.filter(s => os.includes(s.owner)).map(s => s.yearKey)))].sort((a, b) => a - b);
+const curOwnerList = () => ownerKeys().filter(k => state.selOwners.has(k));
+
+// Fixed color per year so a year keeps its color however the filters change.
+const yearColor = y => 'var(--s' + ((model.years.indexOf(y) % 8) + 1) + ')';
+
+// ======================= enrichment (TMDb + OMDb) =======================
+const info = id => state.cache[id] || {};
+const tm = id => { const t = info(id).tmdb; return t && !t.miss ? t : null; };
+const om = id => { const o = info(id).omdb; return o && !o.miss ? o : null; };
+function posterUrl(id, size) {
+  const t = tm(id); if (t && t.poster) return TMDB_IMG + (size || 'w342') + t.poster;
+  const o = om(id); return o && o.poster ? o.poster : null;
+}
+const photoUrl = (p, size) => p ? TMDB_IMG + (size || 'w185') + p : null;
+function setCache(id, part, val) { (state.cache[id] = state.cache[id] || {})[part] = val; enrichDirty = true; }
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function tmdbGet(path) {
+  let url = 'https://api.themoviedb.org/3' + path; const headers = { accept: 'application/json' };
+  if (CFG.tmdbToken) headers.Authorization = 'Bearer ' + CFG.tmdbToken;
+  else url += (path.includes('?') ? '&' : '?') + 'api_key=' + encodeURIComponent(CFG.tmdbKey);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    let r;
+    // Rate-limit responses can surface as network errors in the browser, so retry those too.
+    try { r = await fetch(url, { headers }); } catch (e) { await sleep(1000 * (attempt + 1)); continue; }
+    if (r.status === 429) { await sleep(1500 * (attempt + 1)); continue; }
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('TMDb HTTP ' + r.status);
+    return r.json();
+  }
+  throw new Error('TMDb rate limited');
+}
+const P = p => ({ n: p.name, p: p.profile_path || null, id: p.id });
+const uniqP = arr => { const s = new Set(); return arr.filter(p => !s.has(p.id) && s.add(p.id)); };
+function trimMovie(d) {
+  const crew = (d.credits && d.credits.crew) || [];
+  return { kind: 'movie', id: d.id, poster: d.poster_path, backdrop: d.backdrop_path, lang: d.original_language,
+    countries: (d.production_countries || []).map(c => c.iso_3166_1), revenue: d.revenue || 0, budget: d.budget || 0,
+    runtime: d.runtime || 0, tagline: d.tagline || '', overview: (d.overview || '').slice(0, 400),
+    cast: ((d.credits && d.credits.cast) || []).slice(0, 12).map(c => Object.assign(P(c), { c: c.character || '' })),
+    dir: uniqP(crew.filter(c => c.job === 'Director')).map(P),
+    wri: uniqP(crew.filter(c => c.department === 'Writing')).slice(0, 6).map(P),
+    mus: uniqP(crew.filter(c => c.job === 'Original Music Composer' || c.job === 'Music')).map(P),
+    dop: uniqP(crew.filter(c => c.job === 'Director of Photography')).map(P) };
+}
+function trimTv(d) {
+  const seasons = {};
+  (d.seasons || []).forEach(s => { if (s.season_number > 0) seasons[s.season_number] = s.episode_count || 0; });
+  return { kind: 'tv', id: d.id, poster: d.poster_path, backdrop: d.backdrop_path, lang: d.original_language,
+    countries: d.origin_country || [], seasons, numSeasons: d.number_of_seasons || 0, firstAir: d.first_air_date || '',
+    epRuntime: (d.episode_run_time || [])[0] || (d.last_episode_to_air && d.last_episode_to_air.runtime) || 0,
+    networks: (d.networks || []).map(n => n.name).slice(0, 3), overview: (d.overview || '').slice(0, 400),
+    cast: ((d.aggregate_credits && d.aggregate_credits.cast) || []).slice(0, 12)
+      .map(c => Object.assign(P(c), { c: ((c.roles || [])[0] || {}).character || '', e: c.total_episode_count || 0 })),
+    creators: (d.created_by || []).map(P) };
+}
+async function fetchTmdb(job) {
+  const f = await tmdbGet('/find/' + job.id + '?external_source=imdb_id');
+  if (!f) { setCache(job.id, 'tmdb', { miss: 1 }); return; }
+  const mv = f.movie_results || [], tv = f.tv_results || [];
+  const isTv = job.isTv ? tv.length > 0 : (mv.length === 0 && tv.length > 0);
+  const hit = isTv ? tv[0] : mv[0];
+  if (!hit) { setCache(job.id, 'tmdb', { miss: 1 }); return; }
+  const d = await tmdbGet(isTv ? '/tv/' + hit.id + '?append_to_response=aggregate_credits'
+                               : '/movie/' + hit.id + '?append_to_response=credits');
+  setCache(job.id, 'tmdb', d ? (isTv ? trimTv(d) : trimMovie(d)) : { miss: 1 });
+}
+
+// OMDb has a hard daily limit, so count every request (per local day) and stop at the cap.
+function omdbUsage() {
+  const today = dayKey(new Date()); const u = load(LS.usage, null);
+  return u && u.date === today ? u : { date: today, count: 0 };
+}
+const omdbCap = () => CFG.omdbDailyCap || 900;
+let omdbStopped = false;
+async function fetchOmdb(job) {
+  const u = omdbUsage();
+  if (omdbStopped || u.count >= omdbCap()) { omdbStopped = true; return; }
+  u.count++; save(LS.usage, u);
+  const r = await fetch('https://www.omdbapi.com/?i=' + encodeURIComponent(job.id) + '&plot=short&apikey=' + encodeURIComponent(CFG.omdbKey));
+  const d = await r.json();
+  if (d.Response === 'False') {
+    if (/limit/i.test(d.Error || '')) { omdbStopped = true; u.count = Math.max(u.count, omdbCap()); save(LS.usage, u); return; }
+    setCache(job.id, 'omdb', { miss: 1 }); return;
+  }
+  const na = v => (v && v !== 'N/A') ? v : '';
+  const rt = (d.Ratings || []).find(x => x.Source === 'Rotten Tomatoes');
+  const osc = /Won (\d+) Oscars?/i.exec(d.Awards || '');
+  setCache(job.id, 'omdb', { rated: na(d.Rated), awards: na(d.Awards), plot: na(d.Plot), poster: na(d.Poster),
+    box: num(na(d.BoxOffice)), rt: rt ? num(rt.Value) : null, meta: num(na(d.Metascore)),
+    lang: na(d.Language), country: na(d.Country), actors: splitList(na(d.Actors)), oscars: osc ? +osc[1] : 0,
+    totalSeasons: num(na(d.totalSeasons)) });
+}
+
+let enrichDirty = false, enrichRunning = false;
+async function pool(jobs, size, fn, onDone) {
+  let i = 0;
+  const worker = async () => {
+    while (i < jobs.length) {
+      const job = jobs[i++];
+      try { await fn(job); } catch (e) { console.warn('Lookup failed for ' + job.id, e); state.fetch.errors++; }
+      onDone();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(size, jobs.length) }, worker));
+}
+async function enrich() {
+  if (enrichRunning) return;
+  const hasTmdb = !!(CFG.tmdbToken || CFG.tmdbKey), hasOmdb = !!CFG.omdbKey;
+  if (!hasTmdb && !hasOmdb) { renderStatus(); return; }
+  const all = new Map();
+  model.movies.forEach(m => all.set(m.id, { id: m.id, isTv: false }));
+  model.shows.forEach(s => all.set(s.id, { id: s.id, isTv: true }));
+  const jobs = [...all.values()];
+  const needT = hasTmdb ? jobs.filter(j => !info(j.id).tmdb) : [];
+  const needO = hasOmdb ? jobs.filter(j => !info(j.id).omdb) : [];
+  if (!needT.length && !needO.length) { renderStatus(); return; }
+  enrichRunning = true; omdbStopped = false;
+  Object.assign(state.fetch, { active: true, done: 0, total: needT.length + needO.length, errors: 0 });
+  renderStatus();
+  const tick = setInterval(() => {
+    if (enrichDirty) { enrichDirty = false; save(LS.cache, state.cache); scheduleRender(); }
+    renderStatus();
+  }, 1500);
+  const done = () => { state.fetch.done++; };
+  await Promise.all([pool(needT, 4, fetchTmdb, done), pool(needO, 2, fetchOmdb, done)]);
+  clearInterval(tick);
+  enrichRunning = false; state.fetch.active = false;
+  save(LS.cache, state.cache); enrichDirty = false;
+  if (omdbStopped) toast('Reached today\'s OMDb limit. Remaining titles will load tomorrow.', 6000);
+  render();
+}
+
+// ======================= chart primitives =======================
+// series = [{ label, color, values[] }] aligned with cats[]
+function legend(series) {
+  if (series.length < 2) return '';
+  return '<div class="legend">' + series.map(s => '<span><i class="swatch" style="background:' + s.color + '"></i>' + esc(s.label) + '</span>').join('') + '</div>';
+}
+function dataTable(cats, series, fmt, catHead) {
+  fmt = fmt || fmtN;
+  return '<table class="data"><thead><tr><th>' + esc(catHead || '') + '</th>' + series.map(s => '<th>' + esc(s.label) + '</th>').join('') + '</tr></thead><tbody>' +
+    cats.map((c, i) => '<tr><td>' + esc(c) + '</td>' + series.map(s => '<td>' + fmt(s.values[i] || 0) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+}
+// The data table is kept for screen readers only; the chart's labels and tooltips carry the values visually.
+function figure(title, body, table, note) {
+  return '<figure class="fig"><figcaption><span class="fig-title">' + esc(title) + '</span></figcaption>' +
+    (note ? '<p class="fig-note">' + note + '</p>' : '') + '<div aria-hidden="true">' + body + '</div>' +
+    (table ? '<div class="sr-only">' + table + '</div>' : '') + '</figure>';
+}
+function niceTicks(max) {
+  const raw = max / 4, mag = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+  const step = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => x >= raw) || mag * 10;
+  const st = Math.max(step, 1), ticks = [];
+  for (let t = 0; t <= max + st * 0.001; t += st) ticks.push(t);
+  if (ticks[ticks.length - 1] < max) ticks.push(ticks[ticks.length - 1] + st);
+  return ticks;
+}
+function barPathV(x, y, w, h, r) {
+  if (h <= 0) return '';
+  r = Math.min(r, h, w / 2);
+  return 'M' + x + ',' + (y + h) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + w - r) +
+    'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + 'V' + (y + h) + 'Z';
+}
+// Vertical (grouped) columns with gridlines, peak labels and per-bar tooltips.
+function columns(cats, series, opts) {
+  opts = opts || {};
+  const fmt = opts.fmt || fmtN, W = opts.w || 640, H = opts.h || 230, pl = 34, pr = 6, pt = 18, pb = 24;
+  const iw = W - pl - pr, ih = H - pt - pb;
+  const ticks = niceTicks(Math.max(1, ...series.flatMap(s => s.values)));
+  const max = ticks[ticks.length - 1];
+  const band = iw / cats.length, n = series.length, gap = 2;
+  const bw = Math.max(3, Math.min(24, (band * 0.72 - gap * (n - 1)) / n)), gw = bw * n + gap * (n - 1);
+  let s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(opts.label || '') + '">';
+  ticks.forEach(t => {
+    const y = pt + ih - t / max * ih;
+    s += '<line class="grid" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '"/>' +
+         '<text x="' + (pl - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + fmt(t) + '</text>';
+  });
+  series.forEach((se, j) => {
+    const peak = se.values.indexOf(Math.max(...se.values));
+    cats.forEach((c, i) => {
+      const v = se.values[i] || 0, bh = v / max * ih, x = pl + band * i + (band - gw) / 2 + j * (bw + gap), y = pt + ih - bh;
+      const tip = (opts.tipCat ? opts.tipCat(i) : c) + (n > 1 ? ' · ' + se.label : '') + '\n' + (opts.tipFmt || fmt)(v);
+      s += '<rect class="hit" x="' + (x - gap / 2) + '" y="' + pt + '" width="' + (bw + gap) + '" height="' + ih + '" data-tip="' + esc(tip) + '"/>';
+      s += '<path class="bar" d="' + barPathV(x, y, bw, bh, 4) + '" style="fill:' + se.color + ';pointer-events:none"/>';
+      if (i === peak && v > 0 && n <= 2) s += '<text class="val" x="' + (x + bw / 2) + '" y="' + (y - 5) + '" text-anchor="middle">' + fmt(v) + '</text>';
+    });
+  });
+  s += '<line class="axis" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + (pt + ih) + '" y2="' + (pt + ih) + '"/>';
+  cats.forEach((c, i) => { s += '<text x="' + (pl + band * i + band / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(c) + '</text>'; });
+  return legend(series) + s + '</svg>';
+}
+// Horizontal (grouped) bars built in HTML so labels stay crisp at any width.
+function hbars(cats, series, opts) {
+  opts = opts || {};
+  const fmt = opts.fmt || fmtN, max = Math.max(1e-9, ...series.flatMap(s => s.values));
+  return legend(series) + '<div class="hbars">' + cats.map((c, i) => '<div class="hrow"><div class="hlabel" title="' + esc(c) + '">' + esc(c) + '</div><div class="htrack">' +
+    series.map(s => {
+      const v = s.values[i] || 0;
+      const tip = c + (series.length > 1 ? ' · ' + s.label : '') + '\n' + (opts.tipFmt ? opts.tipFmt(v, i, s) : fmt(v));
+      return '<div class="hline" data-tip="' + esc(tip) + '"><div class="hbar" style="width:' + (v > 0 ? 'max(2px, calc((100% - 48px) * ' + (v / max).toFixed(4) + '))' : '0') + ';background:' + s.color + '"></div><span class="hval">' + fmt(v) + '</span></div>';
+    }).join('') + '</div></div>').join('') + '</div>';
+}
+// Cumulative line(s) by day of year, with a crosshair tooltip.
+const lineCharts = {};
+function paceChart(lines) {
+  const id = nextId('pc'), W = 640, H = 240, pl = 34, pr = 70, pt = 14, pb = 24, iw = W - pl - pr, ih = H - pt - pb;
+  const ticks = niceTicks(Math.max(1, ...lines.map(l => l.cum[l.cum.length - 1] || 0)));
+  const max = ticks[ticks.length - 1];
+  const X = d => pl + d / 365 * iw, Y = v => pt + ih - v / max * ih;
+  let s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Cumulative movies watched">';
+  ticks.forEach(t => { s += '<line class="grid" x1="' + pl + '" x2="' + (pl + iw) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text x="' + (pl - 6) + '" y="' + (Y(t) + 4) + '" text-anchor="end">' + fmtN(t) + '</text>'; });
+  MONTHS.forEach((m, i) => { const d = dayOfYear(new Date(2001, i, 1)); s += '<text x="' + X(d + 15) + '" y="' + (H - 6) + '" text-anchor="middle">' + m + '</text>'; });
+  s += '<line class="axis" x1="' + pl + '" x2="' + (pl + iw) + '" y1="' + (pt + ih) + '" y2="' + (pt + ih) + '"/>';
+  const labels = [];
+  lines.forEach(l => {
+    if (!l.cum.length) return;
+    const pts = l.cum.map((v, d) => X(d).toFixed(1) + ',' + Y(v).toFixed(1));
+    s += '<path d="M' + pts.join('L') + '" fill="none" style="stroke:' + l.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    const d = l.cum.length - 1, v = l.cum[d];
+    s += '<circle cx="' + X(d) + '" cy="' + Y(v) + '" r="4" style="fill:' + l.color + ';stroke:var(--surface)" stroke-width="2"/>';
+    labels.push({ y: Y(v), x: X(d), text: (lines.length > 1 ? l.label + ': ' : '') + fmtN(v) });
+  });
+  labels.sort((a, b) => a.y - b.y).forEach((lb, i, arr) => { if (i > 0 && lb.y - arr[i - 1].y < 13) lb.y = arr[i - 1].y + 13; });
+  if (lines.length <= 4) labels.forEach(lb => { s += '<text class="val" x="' + (lb.x + 8) + '" y="' + (lb.y + 4) + '">' + esc(lb.text) + '</text>'; });
+  s += '<line class="xhair" id="' + id + '-x" x1="0" x2="0" y1="' + pt + '" y2="' + (pt + ih) + '" visibility="hidden"/>';
+  s += '<rect class="line-hit" data-chart="' + id + '" x="' + pl + '" y="' + pt + '" width="' + iw + '" height="' + ih + '" fill="transparent"/>';
+  lineCharts[id] = { lines, W, pl, iw, X };
+  return legend(lines) + s + '</svg>';
+}
+// GitHub-style calendar: one column per week, Monday at the top.
+function heatmap(year, watches) {
+  const byDay = new Map();
+  watches.forEach(w => { const k = dayKey(w.date); (byDay.get(k) || byDay.set(k, []).get(k)).push(w); });
+  const start = new Date(year, 0, 1), off = dowIdx(start), nd = daysInYear(year), c = 12, g = 2, step = c + g;
+  const W = 30 + 54 * step, H = 18 + 7 * step;
+  let s = '<svg class="chart heat" viewBox="0 0 ' + W + ' ' + H + '" style="min-width:640px" role="img" aria-label="Movies by day in ' + year + '">';
+  DOW.forEach((d, r) => { s += '<text class="dow" x="0" y="' + (18 + r * step + 10) + '">' + d + '</text>'; });
+  for (let m = 0; m < 12; m++) { const col = Math.floor((dayOfYear(new Date(year, m, 1)) + off) / 7); s += '<text x="' + (30 + col * step) + '" y="10">' + MONTHS[m] + '</text>'; }
+  for (let d = 0; d < nd; d++) {
+    const date = addDays(start, d), idx = d + off, col = Math.floor(idx / 7), row = idx % 7;
+    const list = byDay.get(dayKey(date)) || [], lvl = Math.min(4, list.length);
+    const tip = fmtDateY(date) + (list.length ? '\n' + list.map(w => w.item.title + (w.n > 1 ? ' (watch #' + w.n + (w.est ? ', estimated' : '') + ')' : '')).join('\n') : '\nNo movies');
+    s += '<rect class="day" x="' + (30 + col * step) + '" y="' + (18 + row * step) + '" width="' + c + '" height="' + c + '" rx="2" style="fill:var(--h' + lvl + ')" data-tip="' + esc(tip) + '"/>';
+  }
+  return s + '</svg>';
+}
+
+// ======================= posters & people =======================
+function posterBox(id, title, badge, size) {
+  const url = posterUrl(id, size);
+  return '<div class="poster">' + (url ? '<img src="' + esc(url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') +
+    '<div class="poster-fallback"' + (url ? ' hidden' : '') + '>' + esc(title) + '</div>' + (badge ? '<span class="badge">' + esc(badge) + '</span>' : '') + '</div>';
+}
+function posterCard(o) {
+  if (!o.info) return '<button class="pcard" data-title="' + esc(o.id) + '">' + posterBox(o.id, o.title, o.badge) +
+    (o.top ? '<div class="pc-top">' + esc(o.top) + '</div>' : '') + '<div class="pc-title">' + esc(o.title) + '</div>' +
+    (o.sub ? '<div class="pc-sub">' + o.sub + '</div>' : '') + (o.extra || '') + '</button>';
+  // Superlative card: the category label is its own button that reveals what the category means.
+  const id = nextId('i'), tid = nextId('ti'), ties = o.ties || [];
+  // "Tied with ..." toggles a list of the other winners; each opens its own details.
+  const tieLine = ties.length ? '<button class="pc-tie" data-info="' + tid + '" aria-expanded="false" aria-controls="' + tid + '">Tied with ' +
+    (ties.length === 1 ? esc(ties[0].title) : fmtN(ties.length) + ' others') + ' <span aria-hidden="true">\u25BE</span></button>' +
+    '<div class="tie-list" id="' + tid + '" hidden>' + ties.map(t => '<button class="tie-row" data-title="' + esc(t.id) + '"><span class="tie-thumb">' +
+      posterBox(t.id, t.title, '', 'w92') + '</span><span>' + esc(t.title) + '</span></button>').join('') + '</div>' : '';
+  const tieInfo = '';
+  return '<div class="pcard">' +
+    '<button class="pc-btn" data-title="' + esc(o.id) + '" aria-label="' + esc(o.title) + '">' + posterBox(o.id, o.title, o.badge) + '</button>' +
+    '<button class="pc-top pc-q" data-info="' + id + '" aria-expanded="false" aria-controls="' + id + '" title="What does this mean?">' + esc(o.top) + '<span class="q" aria-hidden="true">?</span></button>' +
+    '<div class="pc-info" id="' + id + '" hidden>' + esc(o.info) + tieInfo + '</div>' +
+    '<button class="pc-btn" data-title="' + esc(o.id) + '" tabindex="-1"><div class="pc-title">' + esc(o.title) + '</div>' + (o.sub ? '<div class="pc-sub">' + o.sub + '</div>' : '') + '</button>' +
+    tieLine + '</div>';
+}
+const initials = n => (n || '?').split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+function avatar(name, path, cls) {
+  const url = photoUrl(path, cls === 'lg' ? 'w342' : 'w185');
+  return '<div class="avatar ' + (cls || '') + '">' + (url ? '<img src="' + esc(url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') +
+    '<span class="initials"' + (url ? ' hidden' : '') + '>' + esc(initials(name)) + '</span></div>';
+}
+
+// ======================= state & stats =======================
+const state = {
+  files: [], cache: {}, name: '', selYears: new Set(), types: new Set(['movie', 'tv']), mode: 'combined', folds: new Set(), selOwners: new Set(),
+  fetch: { active: false, done: 0, total: 0, errors: 0 },
+};
+function periodDays(years) {
+  const now = new Date(), cy = now.getFullYear();
+  return sum(years, y => y < cy ? daysInYear(y) : y === cy ? dayOfYear(now) + 1 : 0);
+}
+function showEstimate(s) {
+  const t = tm(s.id); if (!t || t.kind !== 'tv') return null;
+  let eps = 0;
+  if (s.seasons.length) s.seasons.forEach(n => { eps += t.seasons[n] || 0; });
+  else eps = (t.numSeasons > 1 && t.seasons[1] != null) ? t.seasons[1] : sum(Object.values(t.seasons), x => x);
+  const rt = s.runtime || t.epRuntime || 0;
+  return eps ? { eps, minutes: eps * rt } : null;
+}
+function computeStats(years, label, color, owners) {
+  const ys = new Set(years), os = new Set(owners || curOwners);
+  const watches = state.types.has('movie') ? model.watches.filter(w => os.has(w.item.owner) && ys.has(w.date.getFullYear())) : [];
+  const shows = state.types.has('tv') ? model.shows.filter(s => os.has(s.owner) && ys.has(s.yearKey)) : [];
+  const byId = new Map();
+  watches.forEach(w => { let e = byId.get(w.item.id); if (!e) byId.set(w.item.id, e = { id: w.item.id, item: w.item, watches: [] }); e.watches.push(w); });
+  const films = [...byId.values()];
+  shows.forEach(s => { s.est = showEstimate(s); });
+  return { years, label, color, watches, films, shows, minutes: sum(watches, w => w.item.runtime),
+    tvEps: sum(shows, s => s.est && s.est.eps), tvMin: sum(shows, s => s.est && s.est.minutes),
+    days: periodDays(years), rewatched: films.filter(f => f.watches.length > 1) };
+}
+const filmLang = f => { const t = tm(f.id); if (t && t.lang) return langName(t.lang); const o = om(f.id); return o && o.lang ? o.lang.split(',')[0].trim() : null; };
+const isForeign = f => { const t = tm(f.id); if (t && t.lang) return t.lang !== 'en'; return !!(f.item.originalTitle && f.item.originalTitle !== f.item.title); };
+const newReleases = g => g.films.filter(f => f.item.year && f.item.year >= f.watches[0].date.getFullYear() - 1);
+const yearsText = ys => ys.length === 1 ? String(ys[0]) : state.mode === 'compare' ? ys.join(' vs ')
+  : (ys[ys.length - 1] - ys[0] === ys.length - 1 ? ys[0] + '–' + ys[ys.length - 1] : ys.join(' + '));
+const possessive = n => n ? (/s$/i.test(n) ? n + '’' : n + '’s') : 'My';
+
+// ======================= layout helpers =======================
+let secNum = 0;
+function section(id, title, body) {
+  if (!body) return '';
+  secNum++;
+  return '<section class="sec" id="' + id + '"><div class="wrap"><div class="sec-head"><span class="sec-num">' + String(secNum).padStart(2, '0') +
+    '</span><h2>' + esc(title) + '</h2></div>' + body + '</div></section>';
+}
+function cols(groups, fn) {
+  if (groups.length === 1) return fn(groups[0]);
+  return '<div class="cols" style="--n:' + groups.length + '">' + groups.map(g => '<div class="col"><div class="col-head"><i class="swatch" style="background:' +
+    g.color + '"></i>' + esc(g.label) + '</div>' + fn(g) + '</div>').join('') + '</div>';
+}
+function callout(label, val, sub, posterId, posterTitle) {
+  const mini = posterId ? '<div class="mini">' + posterBox(posterId, posterTitle, '', 'w154') + '</div>' : '';
+  const inner = mini + '<div style="min-width:0"><div class="c-lbl">' + esc(label) + '</div><div class="c-val">' + val + '</div>' + (sub ? '<div class="c-sub">' + sub + '</div>' : '') + '</div>';
+  return posterId ? '<button class="callout" data-title="' + esc(posterId) + '">' + inner + '</button>' : '<div class="callout">' + inner + '</div>';
+}
+
+// ======================= hero =======================
+function heroSection(groups, years) {
+  const all = groups.length > 1 ? computeStats(years, '', '') : groups[0];
+  const ids = [...new Set(all.films.map(f => f.id).concat(all.shows.map(s => s.id)))].filter(id => posterUrl(id, 'w154'));
+  let mosaic = '';
+  if (ids.length) { const list = []; while (list.length < 60) list.push(...ids); mosaic = '<div class="mosaic" aria-hidden="true">' + list.slice(0, 60).map(id => '<img src="' + esc(posterUrl(id, 'w154')) + '" alt="" loading="lazy" referrerpolicy="no-referrer">').join('') + '</div>'; }
+  const types = [state.types.has('movie') && 'movies', state.types.has('tv') && 'TV'].filter(Boolean).join(' & ');
+  const tiles = g => {
+    const t = [];
+    if (state.types.has('movie')) {
+      t.push([fmtN(g.watches.length), 'movies watched'], [fmtN(g.films.length), 'unique films'], [fmtHours(g.minutes), 'hours of movies'],
+             [fmt1(g.minutes / 1440), 'days of nonstop movies']);
+      if (g.days) t.push([fmt1(g.watches.length / (g.days / 7)), 'movies per week']);
+      if (g.rewatched.length) t.push([fmtN(g.rewatched.length), 'movies rewatched']);
+    }
+    if (state.types.has('tv')) {
+      t.push([fmtN(g.shows.length), 'TV shows'], [fmtN(sum(g.shows, s => s.seasonViews)), 'seasons watched']);
+      if (g.tvEps) t.push(['~' + fmtN(g.tvEps), 'episodes (est.)'], ['~' + fmtHours(g.tvMin), 'hours of TV (est.)']);
+    }
+    if (state.types.has('movie') && state.types.has('tv') && g.tvMin) t.push(['~' + fmtHours(g.minutes + g.tvMin), 'total hours of screen time']);
+    return '<div class="tiles">' + t.map(x => '<div class="tile"><div class="v">' + x[0] + '</div><div class="l">' + esc(x[1]) + '</div></div>').join('') + '</div>';
+  };
+  const editable = t => '<span class="name" contenteditable="true" spellcheck="false" title="Click to edit your name">' + esc(t) + '</span>';
+  const who = curOwners.length === 1 ? (curOwners[0] === ME ? editable(possessive(state.name)) : '<span>' + esc(possessive(curOwners[0])) + '</span>')
+    : curOwners.map(k => k === ME ? editable(ownerLabel(ME)) : '<span>' + esc(k) + '</span>').join(' vs ');
+  return '<header class="hero">' + mosaic + '<div class="wrap"><h1>' + who + ' <span class="grad">' + esc(yearsText(years)) + '</span><br>Wrapped</h1>' +
+    '<p class="sub">Your year in ' + esc(types || 'nothing') + '.</p>' + cols(groups, tiles) + '</div></header>';
+}
+
+// ======================= compare =======================
+function compareSection(groups) {
+  if (groups.length < 2) return '';
+  const mv = state.types.has('movie'), tv = state.types.has('tv');
+  const M = [
+    mv && ['Movies watched', g => g.watches.length, fmtN], mv && ['Unique films', g => g.films.length, fmtN],
+    mv && ['Hours of movies', g => g.minutes / 60, fmtN], mv && ['Movies per week', g => g.days ? g.watches.length / (g.days / 7) : 0, fmt1],
+    mv && ['Average IMDb rating', g => avg(g.films, f => f.item.imdb), fmt1], mv && ['Average runtime (min)', g => avg(g.films, f => f.item.runtime), fmtN],
+    mv && ['Movies rewatched', g => g.rewatched.length, fmtN], mv && ['New releases', g => newReleases(g).length, fmtN],
+    mv && ['Non-English films', g => g.films.filter(isForeign).length, fmtN],
+    tv && ['TV shows', g => g.shows.length, fmtN], tv && ['Seasons watched', g => sum(g.shows, s => s.seasonViews), fmtN],
+    tv && ['TV hours (est.)', g => g.tvMin / 60, fmtN],
+  ].filter(Boolean);
+  const first = groups[0], last = groups[groups.length - 1];
+  const rows = M.map(m => {
+    const vals = groups.map(g => m[1](g));
+    const a = vals[0], b = vals[vals.length - 1];
+    let delta = '–';
+    if (a != null && b != null) {
+      const d = b - a, pct = a ? d / a * 100 : null;
+      delta = (d > 0 ? '▲ +' : d < 0 ? '▼ −' : '') + m[2](Math.abs(d)) + (pct != null && d !== 0 ? ' (' + (pct > 0 ? '+' : '−') + fmtN(Math.abs(pct)) + '%)' : '');
+    }
+    return '<tr><td>' + esc(m[0]) + '</td>' + vals.map(v => '<td>' + (v == null ? '–' : m[2](v)) + '</td>').join('') + '<td class="delta">' + delta + '</td></tr>';
+  }).join('');
+  const head = '<tr><th></th>' + groups.map(g => '<th><i class="swatch" style="background:' + g.color + '"></i> ' + esc(g.label) + '</th>').join('') +
+    '<th>' + esc(last.label) + ' vs ' + esc(first.label) + '</th></tr>';
+  return '<div class="card"><table class="data" style="font-size:15px"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div>';
+}
+
+// ======================= time (movies only) =======================
+function streaks(watches) {
+  const days = [...new Set(watches.map(w => dayKey(w.date)))].sort().map(parseDate);
+  let best = { len: 0 }, cur = null, gap = { len: 0 };
+  days.forEach((d, i) => {
+    if (i && daysBetween(days[i - 1], d) === 1) { cur.len++; cur.end = d; } else cur = { len: 1, start: d, end: d };
+    if (cur.len > best.len) best = Object.assign({}, cur);
+    if (i) { const gl = daysBetween(days[i - 1], d) - 1; if (gl > gap.len) gap = { len: gl, start: addDays(days[i - 1], 1), end: addDays(d, -1) }; }
+  });
+  return { best, gap };
+}
+function timeSection(groups, years) {
+  if (!state.types.has('movie') || !groups.some(g => g.watches.length)) return '';
+  const month = groups.map(g => ({ label: g.label, color: g.color, values: MONTHS.map((_, m) => g.watches.filter(w => w.date.getMonth() === m).length) }));
+  const dow = groups.map(g => ({ label: g.label, color: g.color, values: DOW.map((_, d) => g.watches.filter(w => dowIdx(w.date) === d).length) }));
+  let html = '<div class="grid2">' +
+    figure('Movies per month', columns(MONTHS, month, { label: 'Movies per month', tipCat: i => MONTHS_LONG[i] }), dataTable(MONTHS_LONG, month, fmtN, 'Month')) +
+    figure('Movies by day of the week', columns(DOW, dow, { label: 'Movies by weekday', tipCat: i => DOW_LONG[i] }), dataTable(DOW_LONG, dow, fmtN, 'Day')) + '</div>';
+  html += '<h3>Highlights</h3>' + cols(groups, g => {
+    if (!g.watches.length) return '<p class="empty-note">No movies.</p>';
+    const bm = month.find(s => s.label === g.label).values, bd = dow.find(s => s.label === g.label).values;
+    const tops = vals => { const m = Math.max(...vals); return vals.map((v, i) => v === m ? i : -1).filter(i => i >= 0); };
+    const bmi = tops(bm), bdi = tops(bd);
+    const andList = a => a.length < 3 ? a.join(' & ') : a.slice(0, -1).join(', ') + ' & ' + a[a.length - 1];
+    const each = (list, n) => plural(n, 'movie') + (list.length > 1 ? ' each' : '');
+    const st = streaks(g.watches);
+    const fw = g.watches[0], lw = g.watches[g.watches.length - 1];
+    return '<div class="callouts">' +
+      callout(bmi.length > 1 ? 'Busiest months (tie)' : 'Busiest month', andList(bmi.map(i => MONTHS_LONG[i])), each(bmi, bm[bmi[0]])) +
+      callout(bdi.length > 1 ? 'Favorite days (tie)' : 'Favorite day', andList(bdi.map(i => DOW_LONG[i])), each(bdi, bd[bdi[0]])) +
+      callout('Longest streak', plural(st.best.len, 'day'), st.best.len > 1 ? fmtDate(st.best.start) + ' – ' + fmtDate(st.best.end) : 'Movies on back-to-back days') +
+      (st.gap.len ? callout('Longest break', plural(st.gap.len, 'day'), fmtDate(st.gap.start) + ' – ' + fmtDate(st.gap.end)) : '') +
+      callout('First movie', esc(fw.item.title), fmtDateY(fw.date), fw.item.id, fw.item.title) +
+      callout('Last movie', esc(lw.item.title), fmtDateY(lw.date), lw.item.id, lw.item.title) + '</div>';
+  });
+  // cumulative pace, one line per year
+  const now = new Date();
+  const multi = curOwners.length > 1;
+  const sets = curOwners.flatMap(o => years.map(y => ({ o, y })))
+    .filter(x => !multi || model.watches.some(w => w.item.owner === x.o && w.date.getFullYear() === x.y));
+  const setLabel = x => multi ? ownerLabel(x.o) + ' ' + x.y : String(x.y);
+  const setColor = x => multi ? pairColor(x.o, x.y, years) : yearColor(x.y);
+  const lines = sets.map((x, i) => {
+    const y = x.y, ws = model.watches.filter(w => w.item.owner === x.o && w.date.getFullYear() === y);
+    const len = y === now.getFullYear() ? dayOfYear(now) + 1 : daysInYear(y);
+    const cum = new Array(len).fill(0);
+    ws.forEach(w => { const d = dayOfYear(w.date); if (d < len) cum[d]++; });
+    for (let i = 1; i < len; i++) cum[i] += cum[i - 1];
+    return { label: setLabel(x), year: y, color: setColor(x), cum, values: MONTHS.map((_, m) => cum[Math.min(len - 1, dayOfYear(new Date(y, m + 1, 0)))]) };
+  });
+  html += '<h3>Pace</h3>' + figure('Running total of movies watched', paceChart(lines), dataTable(MONTHS_LONG.map(m => 'End of ' + m), lines, fmtN, ''),
+    'Estimated rewatch dates are included.');
+  html += '<h3>Every day</h3><div class="card heat-wrap">' + sets.map((x, i) => '<div class="heat-year"><i class="swatch" style="background:' + setColor(x) + '"></i>' + esc(setLabel(x)) + '</div>' +
+    heatmap(x.y, model.watches.filter(w => w.item.owner === x.o && w.date.getFullYear() === x.y))).join('') +
+    '<div class="heat-key">Fewer <i style="background:var(--h0)"></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i> More (4+)</div></div>';
+  return html;
+}
+
+// ======================= taste =======================
+function distribution(groups, keyFn, opts) {
+  opts = opts || {};
+  const maps = groups.map(g => countBy(g.films, keyFn));
+  const union = new Map(); maps.forEach(m => m.forEach((v, k) => union.set(k, (union.get(k) || 0) + v)));
+  const cats = opts.order ? opts.order([...union.keys()]) : ranked(union).slice(0, opts.top || 10).map(e => e[0]);
+  const pct = groups.length > 1;
+  const series = groups.map((g, i) => ({ label: g.label, color: g.color,
+    values: cats.map(c => { const v = maps[i].get(c) || 0; return pct ? (g.films.length ? v / g.films.length * 100 : 0) : v; }) }));
+  const fmt = pct ? v => fmtN(v) + '%' : fmtN;
+  const tipFmt = (v, i, s) => { const g = groups.find(x => x.label === s.label); const c = maps[groups.indexOf(g)].get(cats[i]) || 0; return plural(c, opts.unit || 'film') + (pct ? ' · ' + fmtN(v) + '% of ' + s.label : ''); };
+  return { cats, series, fmt, tipFmt, pct };
+}
+function distFigure(title, groups, keyFn, opts) {
+  const d = distribution(groups, keyFn, opts);
+  if (!d.cats.length) return '';
+  const labels = d.cats.map(c => opts && opts.label ? opts.label(c) : String(c));
+  return figure(title, hbars(labels, d.series, { fmt: d.fmt, tipFmt: d.tipFmt }), dataTable(labels, d.series, d.fmt, ''), d.pct ? 'Share of each year’s films.' : '');
+}
+function tasteSection(groups) {
+  if (!state.types.has('movie') || !groups.some(g => g.films.length)) return '';
+  const decade = f => f.item.year ? Math.floor(f.item.year / 10) * 10 : null;
+  const bins = [[0, 6, '< 6'], [6, 6.5, '6.0–6.4'], [6.5, 7, '6.5–6.9'], [7, 7.5, '7.0–7.4'], [7.5, 8, '7.5–7.9'], [8, 8.5, '8.0–8.4'], [8.5, 9, '8.5–8.9'], [9, 11, '9.0+']];
+  const rating = groups.map(g => ({ label: g.label, color: g.color, values: bins.map(b => g.films.filter(f => f.item.imdb != null && f.item.imdb >= b[0] && f.item.imdb < b[1]).length) }));
+  let html = cols(groups, g => {
+    if (!g.films.length) return '<p class="empty-note">No movies.</p>';
+    const nr = newReleases(g).length, fl = g.films.filter(isForeign).length;
+    return '<div class="callouts">' +
+      callout('Average IMDb rating', fmt1(avg(g.films, f => f.item.imdb) || 0), 'across ' + plural(g.films.length, 'film')) +
+      callout('Average runtime', fmtN(avg(g.films, f => f.item.runtime) || 0) + ' min', '') +
+      callout('New releases', fmtN(nr), fmtN(nr / g.films.length * 100) + '% came out this year or last') +
+      callout('Average release year', String(Math.round(avg(g.films, f => f.item.year) || 0)), '') +
+      callout('Non-English films', fmtN(fl), fmtN(fl / g.films.length * 100) + '% of films') +
+      (avg(g.films, f => f.item.yourRating) != null ? callout('Your average rating', fmt1(avg(g.films, f => f.item.yourRating)), 'vs IMDb ' + fmt1(avg(g.films.filter(f => f.item.yourRating != null), f => f.item.imdb) || 0)) : '') +
+      '</div>';
+  });
+  html += '<div class="grid2">' +
+    distFigure('Top genres', groups, f => f.item.genresList) +
+    distFigure('Decades', groups, decade, { order: ks => ks.sort((a, b) => a - b), label: d => d + 's' }) +
+    figure('IMDb ratings', columns(bins.map(b => b[2]), rating, { label: 'IMDb rating distribution', w: 360, h: 300 }), dataTable(bins.map(b => b[2]), rating, fmtN, 'IMDb rating')) +
+    distFigure('Languages', groups, filmLang, { top: 8 }) +
+    distFigure('Countries', groups, f => { const t = tm(f.id); if (t && t.countries.length) return t.countries.map(regionName); const o = om(f.id); return o && o.country ? splitList(o.country) : null; }, { top: 8 }) +
+    distFigure('Age ratings', groups, f => { const o = om(f.id); return o && o.rated ? o.rated : null; }, { top: 8 }) +
+    '</div>';
+  html += '<h3>Favorite genre combos</h3>' + cols(groups, g => {
+    const pairs = countBy(g.films, f => { const gs = f.item.genresList.slice().sort(), out = []; for (let i = 0; i < gs.length; i++) for (let j = i + 1; j < gs.length; j++) out.push(gs[i] + ' + ' + gs[j]); return out; });
+    const top = ranked(pairs).slice(0, 6);
+    return top.length ? '<div class="card"><ol class="pairs">' + top.map(e => '<li>' + esc(e[0]) + ' <span class="ct">· ' + plural(e[1], 'film') + '</span></li>').join('') + '</ol></div>' : '<p class="empty-note">No genre data.</p>';
+  });
+  return html;
+}
+
+// ======================= people =======================
+let personIndex = new Map();
+function peopleOf(films, shows) {
+  const R = { actor: new Map(), director: new Map(), writer: new Map(), composer: new Map(), dop: new Map(), tvActor: new Map(), creator: new Map() };
+  const add = (role, p, T, extra) => {
+    if (!p || !p.n) return;
+    const key = p.n.toLowerCase(); let e = R[role].get(key);
+    if (!e) R[role].set(key, e = { key, role, name: p.n, photo: null, credits: [], minutes: 0 });
+    if (!e.photo && p.p) e.photo = p.p;
+    if (e.credits.some(c => c.id === T.id)) return;
+    e.credits.push({ id: T.id, title: T.title, imdb: T.imdb, extra: extra || '' });
+    e.minutes += T.minutes || 0;
+  };
+  films.forEach(f => {
+    const it = f.item, t = tm(f.id), o = om(f.id), T = { id: f.id, title: it.title, imdb: it.imdb, minutes: (it.runtime || 0) * f.watches.length };
+    if (t) {
+      t.cast.slice(0, 10).forEach(c => add('actor', c, T, c.c));
+      t.dir.forEach(c => add('director', c, T)); t.wri.forEach(c => add('writer', c, T));
+      t.mus.forEach(c => add('composer', c, T)); t.dop.forEach(c => add('dop', c, T));
+    } else if (o) o.actors.forEach(n => add('actor', { n }, T));
+    if (!t || !t.dir.length) it.directorsList.forEach(n => add('director', { n }, T));
+  });
+  shows.forEach(s => {
+    const t = tm(s.id), o = om(s.id), T = { id: s.id, title: s.title, imdb: s.imdb, minutes: s.est ? s.est.minutes : 0 };
+    if (t) { t.cast.slice(0, 10).forEach(c => add('tvActor', c, T, c.c)); t.creators.forEach(c => add('creator', c, T)); }
+    else if (o) o.actors.forEach(n => add('tvActor', { n }, T));
+  });
+  return R;
+}
+const byCount = m => [...m.values()].sort((a, b) => b.credits.length - a.credits.length || b.minutes - a.minutes || a.name.localeCompare(b.name));
+const byAvg = m => [...m.values()].filter(e => e.credits.length >= 2).map(e => Object.assign(e, { avgR: avg(e.credits, c => c.imdb) }))
+  .filter(e => e.avgR != null).sort((a, b) => b.avgR - a.avgR || b.credits.length - a.credits.length);
+function personCard(title, list, metric) {
+  if (!list.length) return '';
+  const top = list[0], rest = list.slice(1, 5);
+  return '<div class="person-card"><div class="pc-top" style="margin:0 0 12px">' + esc(title) + '</div>' +
+    '<button class="person-top" data-person="' + esc(top.role + ':' + top.key) + '">' + avatar(top.name, top.photo, 'lg') +
+    '<div style="min-width:0"><div class="person-name">' + esc(top.name) + '</div><div class="person-metric">' + metric(top) + '</div></div></button>' +
+    (rest.length ? '<ol class="runners">' + rest.map((p, i) => '<li><button data-person="' + esc(p.role + ':' + p.key) + '"><span class="rk">' + (i + 2) + '</span>' +
+      avatar(p.name, p.photo, 'sm') + '<span class="nmw"><span class="nm">' + esc(p.name) + '</span><span class="mt">' + metric(p) + '</span></span></button></li>').join('') + '</ol>' : '') + '</div>';
+}
+function peopleSection(groups, years) {
+  if (!state.types.has('movie') || !groups.some(g => g.films.length)) return '';
+  const union = groups.length > 1 ? computeStats(years, '', '') : groups[0];
+  const U = peopleOf(union.films, union.shows);
+  personIndex = new Map();
+  Object.values(U).forEach(m => m.forEach(e => personIndex.set(e.role + ':' + e.key, e)));
+  const body = cols(groups, g => {
+    const R = groups.length > 1 ? peopleOf(g.films, g.shows) : U;
+    const two = l => l.filter(e => e.credits.length >= 2);
+    const films = e => plural(e.credits.length, 'film') + ' · ' + fmtHours(e.minutes) + ' hrs';
+    const cards = [
+      personCard('Most watched actor', two(byCount(R.actor)), films),
+      personCard('Most watched director', two(byCount(R.director)), films),
+      personCard('Highest-rated director', byAvg(R.director), e => 'avg IMDb ' + fmt1(e.avgR) + ' · ' + plural(e.credits.length, 'film')),
+      personCard('Top writer', two(byCount(R.writer)), films),
+      personCard('Top composer', two(byCount(R.composer)), films),
+      personCard('Top cinematographer', two(byCount(R.dop)), films),
+    ].filter(Boolean);
+    return cards.length ? '<div class="people-grid">' + cards.join('') + '</div>'
+      : '<p class="empty-note">' + (Object.keys(state.cache).length ? 'No repeat collaborators yet.' : 'People data loads from TMDb once titles are fetched.') + '</p>';
+  });
+  return body + '<p class="fig-note" style="margin-top:12px">Click anyone to see what you watched with them. Actors count the top 10 billed cast.</p>';
+}
+
+// ======================= superlatives =======================
+const boxOf = x => (x.t && x.t.revenue > 0) ? { v: x.t.revenue, w: 'worldwide' } : (x.o && x.o.box ? { v: x.o.box, w: 'US box office' } : null);
+function superlatives(g) {
+  const F = g.films.map(f => ({ f, it: f.item, t: tm(f.id), o: om(f.id) }));
+  // Ties: the poster shown is the first alphabetically; the others are listed as "Tied with ...".
+  const pick = (label, score, fmtv, dir, info) => {
+    const c = F.map(x => ({ x, s: score(x) })).filter(e => e.s != null && isFinite(e.s));
+    if (!c.length) return null;
+    c.sort((a, b) => dir * (b.s - a.s) || a.x.it.title.localeCompare(b.x.it.title));
+    const ties = c.slice(1).filter(e => e.s === c[0].s).map(e => ({ id: e.x.f.id, title: e.x.it.title }));
+    return { label, x: c[0].x, v: fmtv(c[0].x), info, ties };
+  };
+  const GEM_VOTES = 50000, GEM_MIN = 7;
+  const gap = x => x.o && x.o.meta != null && x.it.imdb != null ? x.o.meta - x.it.imdb * 10 : null;
+  const yr = x => x.it.yourRating != null && x.it.imdb != null ? x.it.yourRating - x.it.imdb : null;
+  return [
+    pick('Longest', x => x.it.runtime, x => x.it.runtime + ' min', 1, 'The film with the longest runtime.'),
+    pick('Shortest', x => x.it.runtime, x => x.it.runtime + ' min', -1, 'The film with the shortest runtime.'),
+    pick('Audience favorite', x => x.it.imdb, x => 'IMDb ' + fmt1(x.it.imdb), 1,
+      'Highest IMDb rating: the average score (out of 10) from regular IMDb users. Compare with Critics\u2019 favorite, which uses professional reviews.'),
+    pick('Audience least favorite', x => x.it.imdb, x => 'IMDb ' + fmt1(x.it.imdb), -1,
+      'Lowest IMDb rating: the average score (out of 10) from regular IMDb users.'),
+    pick('Critics\u2019 favorite', x => x.o ? x.o.meta : null, x => 'Metacritic ' + x.o.meta, 1,
+      'Highest Metacritic score: a 0\u2013100 weighted average of professional critics\u2019 reviews. Audience favorite uses ratings from regular viewers instead.'),
+    pick('Most popular', x => x.it.votes, x => fmtN(x.it.votes) + ' IMDb votes', 1,
+      'The most IMDb ratings submitted, a good stand-in for how widely seen a film is.'),
+    pick('Hidden gem', x => x.it.votes != null && x.it.votes < GEM_VOTES && x.it.imdb >= GEM_MIN ? x.it.imdb : null,
+      x => 'IMDb ' + fmt1(x.it.imdb) + ' \u00b7 only ' + fmtN(x.it.votes) + ' votes', 1,
+      'Your best little-known film: the highest IMDb rating among films with fewer than ' + fmtN(GEM_VOTES) + ' IMDb votes (rated at least ' + GEM_MIN + '/10).'),
+    pick('Oldest', x => x.it.releaseD ? +x.it.releaseD : (x.it.year ? +new Date(x.it.year, 0, 1) : null), x => 'Released ' + (x.it.releaseD ? fmtDateY(x.it.releaseD) : x.it.year), -1, 'The film with the earliest release date.'),
+    pick('Newest', x => x.it.releaseD ? +x.it.releaseD : (x.it.year ? +new Date(x.it.year, 0, 1) : null), x => 'Released ' + (x.it.releaseD ? fmtDateY(x.it.releaseD) : x.it.year), 1, 'The film with the most recent release date.'),
+    pick('Biggest box office', x => { const b = boxOf(x); return b ? b.v : null; }, x => fmtMoney(boxOf(x).v) + ' ' + boxOf(x).w, 1,
+      'Highest box-office gross: worldwide from TMDb, or US-only from OMDb when that is all that is known.'),
+    pick('Smallest box office', x => { const b = boxOf(x); return b && b.v > 1000 ? b.v : null; }, x => fmtMoney(boxOf(x).v) + ' ' + boxOf(x).w, -1,
+      'Lowest known box-office gross. Films without box-office data are skipped.'),
+    pick('Critics loved it more', gap, x => 'Metascore ' + x.o.meta + ' \u00b7 Audience ' + fmtN(x.it.imdb * 10) + ' (IMDb \u00d710)', 1,
+      'The biggest gap in the critics\u2019 favor: the Metascore (0\u2013100, from professional critics) compared with the IMDb audience rating \u00d710.'),
+    pick('Audiences loved it more', gap, x => 'Metascore ' + x.o.meta + ' \u00b7 Audience ' + fmtN(x.it.imdb * 10) + ' (IMDb \u00d710)', -1,
+      'The biggest gap in the audience\u2019s favor: the IMDb audience rating \u00d710 compared with the Metascore (0\u2013100, from professional critics).'),
+    pick('Most Oscars', x => x.o && x.o.oscars ? x.o.oscars : null, x => plural(x.o.oscars, 'Oscar') + ' won', 1, 'The most Academy Awards won.'),
+    pick('Your favorite', x => x.it.yourRating, x => 'You gave it ' + x.it.yourRating + '/10', 1, 'Your highest rating on IMDb.'),
+    pick('You liked it more than everyone', yr, x => 'You ' + x.it.yourRating + ' \u00b7 IMDb ' + fmt1(x.it.imdb), 1, 'Where your rating beats the IMDb average by the most.'),
+    pick('Hot take', yr, x => 'You ' + x.it.yourRating + ' \u00b7 IMDb ' + fmt1(x.it.imdb), -1, 'Where your rating falls furthest below the IMDb average.'),
+  ].filter(Boolean);
+}
+function superSection(groups) {
+  if (!state.types.has('movie') || !groups.some(g => g.films.length)) return '';
+  return cols(groups, g => {
+    if (!g.films.length) return '<p class="empty-note">No movies.</p>';
+    const osc = g.films.filter(f => { const o = om(f.id); return o && o.oscars; }).length;
+    const awards = g.films.filter(f => { const o = om(f.id); return o && /won|nominated/i.test(o.awards || ''); }).length;
+    return (osc || awards ? '<div class="callouts">' + callout('Oscar winners watched', fmtN(osc), 'films that won at least one Oscar') +
+      callout('Award winners & nominees', fmtN(awards), 'films with any major wins or nominations') + '</div>' : '') +
+      '<div class="pgrid">' + superlatives(g).map(s => posterCard({ id: s.x.f.id, title: s.x.it.title, top: s.label, sub: esc(s.v), info: s.info, ties: s.ties })).join('') + '</div>';
+  });
+}
+
+// Expand/collapse panel. Open state lives in state.folds so it survives re-renders.
+function fold(key, title, body) {
+  return '<details class="fold" data-fold="' + esc(key) + '"' + (state.folds.has(key) ? ' open' : '') + '><summary>' + title +
+    '<span class="fold-hint"><span class="when-closed">Show</span><span class="when-open">Hide</span></span></summary><div class="fold-body">' + body + '</div></details>';
+}
+
+// ======================= every movie =======================
+function allMoviesSection(groups) {
+  if (!state.types.has('movie') || !groups.some(g => g.films.length)) return '';
+  return cols(groups, g => {
+    if (!g.films.length) return '<p class="empty-note">No movies.</p>';
+    const F = g.films.map(f => ({ f, ws: f.watches.slice().sort((a, b) => a.date - b.date) })).sort((a, b) => a.ws[0].date - b.ws[0].date || a.f.item.title.localeCompare(b.f.item.title));
+    const grid = '<div class="pgrid small">' + F.map(x => posterCard({ id: x.f.id, title: x.f.item.title, badge: x.ws.length > 1 ? x.ws.length + '×' : '',
+      sub: x.ws.map(w => (w.est ? '~' : '') + esc(fmtDate(w.date))).join(' · ') })).join('') + '</div>';
+    return fold('movies-' + g.label, 'All ' + plural(g.films.length, 'movie') + (g.watches.length > g.films.length ? ' · ' + plural(g.watches.length, 'watch', 'watches') : ''), grid);
+  });
+}
+
+// ======================= rewatches =======================
+function rewatchSection(groups) {
+  if (!state.types.has('movie') || !groups.some(g => g.rewatched.length)) return '';
+  return cols(groups, g => g.rewatched.length ? '<div class="pgrid">' + g.rewatched.slice().sort((a, b) => b.watches.length - a.watches.length || a.watches[0].date - b.watches[0].date)
+    .map(f => posterCard({ id: f.id, title: f.item.title, badge: f.watches.length + '×', top: 'Watched ' + f.watches.length + ' times',
+      sub: f.watches.map(w => (w.est ? '~' : '') + esc(fmtDate(w.date))).join(' · ') })).join('') + '</div>' : '<p class="empty-note">No rewatches.</p>') +
+    '<p class="fig-note" style="margin-top:12px">~ marks an estimated date, halfway (or evenly spaced) between the first and last watch.</p>';
+}
+
+// ======================= TV =======================
+function seasonChips(s) {
+  if (!s.seasons.length) return '<div class="chips"><span class="schip">' + (/mini/i.test(s.type) ? 'Limited series' : 'Full series') + '</span></div>';
+  const c = countBy(s.seasons, x => x);
+  return '<div class="chips">' + [...c.entries()].sort((a, b) => a[0] - b[0]).map(e => '<span class="schip' + (e[1] > 1 ? ' re' : '') + '">S' + e[0] + (e[1] > 1 ? ' ×' + e[1] : '') + '</span>').join('') + '</div>';
+}
+function tvSection(groups) {
+  if (!state.types.has('tv') || !groups.some(g => g.shows.length)) return '';
+  let html = cols(groups, g => {
+    if (!g.shows.length) return '<p class="empty-note">No TV.</p>';
+    const S = g.shows, sv = sum(S, s => s.seasonViews), us = sum(S, s => s.uniqueSeasons), rs = sum(S, s => s.rewatchedSeasons.length);
+    // Same tie rule as the movie superlatives: first alphabetically is shown, the rest are "Tied with".
+    const best = (score, dir) => {
+      const c = S.filter(s => score(s) != null).sort((a, b) => dir * (score(b) - score(a)) || a.title.localeCompare(b.title));
+      return c.length ? { s: c[0], ties: c.slice(1).filter(x => score(x) === score(c[0])).map(x => ({ id: x.id, title: x.title })) } : null;
+    };
+    // Premiere date: the CSV's Release Date, else TMDb's first air date, else Jan 1 of the year.
+    const premD = s => s.releaseD || (tm(s.id) && parseDate(tm(s.id).firstAir)) || (s.year ? new Date(s.year, 0, 1) : null);
+    const premiere = s => { const d = premD(s); return d ? +d : null; };
+    const premiereText = s => (s.releaseD || (tm(s.id) && parseDate(tm(s.id).firstAir))) ? fmtDateY(premD(s)) : String(s.year);
+    const supers = [
+      ['Most seasons', best(s => s.seasonViews, 1), s => plural(s.seasonViews, 'season'), 'The show you watched the most seasons of. Rewatched seasons count again.'],
+      ['Audience favorite', best(s => s.imdb, 1), s => 'IMDb ' + fmt1(s.imdb), 'Highest IMDb rating: the average score (out of 10) from regular IMDb users.'],
+      ['Biggest binge', best(s => s.est ? s.est.minutes : null, 1), s => '~' + fmtHours(s.est.minutes) + ' hrs \u00b7 ' + plural(s.est.eps, 'episode'),
+        'The most estimated hours: episodes in the seasons you watched \u00d7 typical episode length, from TMDb.'],
+      ['Longest running', best(premiere, -1), s => 'Since ' + premiereText(s), 'The show that first premiered the longest ago.'],
+      ['Newest show', best(premiere, 1), s => 'Premiered ' + premiereText(s), 'The show that premiered most recently.'],
+    ].filter(x => x[1]);
+    return '<div class="callouts">' + callout('Shows', fmtN(S.length), '') + callout('Seasons watched', fmtN(sv), fmtN(us) + ' unique') +
+      (rs ? callout('Season rewatches', fmtN(sv - us), S.filter(s => s.rewatchedSeasons.length).map(s => esc(s.title) + ' S' + s.rewatchedSeasons.join(', S')).join('; ')) : '') +
+      (g.tvEps ? callout('Episodes (est.)', '~' + fmtN(g.tvEps), '~' + fmtHours(g.tvMin) + ' hours') : '') + '</div>' +
+      '<div class="pgrid">' + supers.map(x => posterCard({ id: x[1].s.id, title: x[1].s.title, top: x[0], sub: esc(x[2](x[1].s)), info: x[3], ties: x[1].ties })).join('') + '</div>' +
+      fold('shows-' + g.label, 'All ' + plural(S.length, 'show'), '<div class="pgrid small">' + S.slice().sort((a, b) => a.createdD - b.createdD)
+        .map(s => posterCard({ id: s.id, title: s.title, extra: seasonChips(s) })).join('') + '</div>');
+  });
+  const tvGroups = groups.map(g => ({ label: g.label, color: g.color, films: g.shows.map(s => ({ id: s.id, item: s })) }));
+  html += '<h3>TV genres</h3>' + distFigure('Top TV genres', tvGroups, f => f.item.genresList, { unit: 'show' });
+  return html + '<p class="fig-note" style="margin-top:12px">Episode and hour counts are estimates from TMDb season lengths × episode runtime.</p>';
+}
+
+// ======================= top bar, status, page =======================
+function topbar() {
+  const hasData = model.years.length > 0, canCompare = state.selYears.size > 1, OK = ownerKeys();
+  const who = OK.length > 1 ? '<div class="group"><span class="group-label">Who</span>' + OK.map(k => '<button class="chip" data-owner="' + esc(k) + '" aria-pressed="' + state.selOwners.has(k) + '">' + esc(ownerLabel(k)) + '</button>').join('') + '</div>' : '';
+  const yrs = ownerYears(curOwnerList()).map(y => '<button class="chip" data-year="' + y + '" aria-pressed="' + state.selYears.has(y) + '"><i class="dot" style="background:' + yearColor(y) + '"></i>' + y + '</button>').join('');
+  const types = [['movie', 'Movies'], ['tv', 'TV']].map(t => '<button class="chip" data-type="' + t[0] + '" aria-pressed="' + state.types.has(t[0]) + '">' + t[1] + '</button>').join('');
+  const cmp = canCompare && state.mode === 'compare';
+  const files = state.files.map((f, i) => '<span class="file-chip" title="' + plural(f.rows.length, 'row') + '">' + (OK.length > 1 ? '<b class="owner-tag">' + esc(ownerLabel(ownerOf(f))) + '</b>' : '') + esc(f.name) + '<button data-remove="' + i + '" aria-label="Remove ' + esc(f.name) + '">×</button></span>').join('');
+  return '<nav class="topbar"><div class="wrap"><span class="brand">Wrapped</span>' +
+    (hasData ? who + '<div class="group"><span class="group-label">Years</span>' + yrs + '</div>' +
+      '<div class="group"><span class="group-label">Show</span>' + types + '</div>' +
+      '<div class="seg" role="group" aria-label="View mode"><button class="chip" data-mode="combined" aria-pressed="' + !cmp + '">Combined</button>' +
+      '<button class="chip" data-mode="compare" aria-pressed="' + cmp + '"' + (canCompare ? '' : ' disabled title="Select two or more years to compare"') + '>Compare</button></div>' : '') +
+    '<span class="spacer"></span><div class="actions">' +
+    '<button class="btn primary" data-act="import">Import CSV</button>' +
+    (hasData ? '<button class="btn" data-act="export" title="Save a standalone HTML copy of this page">Export page</button><button class="btn" data-act="print">Print / PDF</button>' : '') +
+    '<details class="menu"><summary class="btn">More</summary><div class="menu-items">' +
+      (IS_EXPORT ? '' : '<button data-act="retry">Retry titles missing details</button><button data-act="export-cache">Export details cache (.json)</button><button data-act="import-cache">Import details cache (.json)</button>') +
+      (DEF && load(LS.hidden, []).length ? '<button data-act="restore">Restore ' + esc(possessive(DEF.owner)) + ' files</button>' : '') +
+      (hasData ? '<button data-act="clear">Remove all files</button>' : '') + '</div></details></div>' +
+    '<input type="file" id="file-input" accept=".csv,text/csv" multiple hidden><input type="file" id="cache-input" accept=".json,application/json" hidden>' +
+    '</div>' + (files ? '<div class="wrap" style="padding-bottom:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="files">' + files + '<button class="file-add" data-act="import" title="Add more CSV files" aria-label="Add more CSV files">+</button></div><div class="status" id="status"></div></div>' : '<div class="wrap"><div class="status" id="status"></div></div>') + '</nav>';
+}
+function renderStatus() {
+  const el = $('#status'); if (!el) return;
+  const ids = new Set(model.movies.map(m => m.id).concat(model.shows.map(s => s.id)));
+  if (!ids.size) { el.innerHTML = ''; return; }
+  if (IS_EXPORT) { el.textContent = 'Snapshot export'; return; }
+  if (!CFG.tmdbToken && !CFG.tmdbKey && !CFG.omdbKey) { el.textContent = 'Add API keys to config.js to load posters and people.'; return; }
+  const f = state.fetch;
+  if (f.active) { el.innerHTML = '<span>Loading posters & details… ' + fmtN(f.done) + ' / ' + fmtN(f.total) + '</span><div class="progress"><div style="width:' + (f.total ? f.done / f.total * 100 : 0) + '%"></div></div>'; return; }
+  const have = [...ids].filter(id => tm(id) || om(id)).length;
+  el.textContent = fmtN(have) + ' / ' + fmtN(ids.size) + ' titles have details' + (f.errors ? ' · ' + plural(f.errors, 'lookup') + ' failed' : '');
+}
+function emptyState() {
+  return '<div class="wrap"><div class="dropzone"><h1>Your year in movies & TV</h1><p class="sub" style="color:var(--text-2)">Import one or more IMDb list exports (CSV) to build your Wrapped.</p>' +
+    '<button class="btn primary" data-act="import" style="font-size:16px;padding:10px 18px">Import CSV files</button>' +
+    '<p class="empty-note">or drag & drop them anywhere on this page' + (DEF ? ' \u00b7 <button class="linkish" data-act="restore">show ' + esc(possessive(DEF.owner)) + ' Wrapped</button>' : '') + '</p><ol>' +
+    '<li>On IMDb, open your list and choose <b>Export</b>; download the CSV from <b>Your exports</b>.</li>' +
+    '<li>Movie and TV lists can be mixed, and several years can be imported at once.</li>' +
+    '<li>Movie rewatches: add a note like “Twice” or “3 times”. TV: list seasons like “Season 2, 3” (repeat a number for a rewatch).</li></ol></div></div>';
+}
+const footer = () => '<footer><div class="wrap">Built from your IMDb exports. Posters, people and details from <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> and ' +
+  '<a href="https://www.omdbapi.com" target="_blank" rel="noopener">OMDb</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</div></footer>';
+
+let renderTimer = null;
+function scheduleRender() { clearTimeout(renderTimer); renderTimer = setTimeout(render, 300); }
+function render() {
+  const ae = document.activeElement;
+  if (ae && ae.classList && ae.classList.contains('name')) { clearTimeout(renderTimer); renderTimer = setTimeout(render, 1500); return; }
+  secNum = 0; Object.keys(lineCharts).forEach(k => delete lineCharts[k]);
+  const app = $('#app'), y0 = window.scrollY;
+  if (!model.watches.length && !model.shows.length) { app.innerHTML = topbar() + emptyState(); renderStatus(); document.title = 'Wrapped'; return; }
+  curOwners = curOwnerList();
+  const years = [...state.selYears].sort((a, b) => a - b);
+  const compare = state.mode === 'compare' && years.length > 1;
+  // Several people are always shown side by side; Compare also splits each person's years.
+  let groups;
+  if (curOwners.length > 1) {
+    groups = compare ? curOwners.flatMap(o => years.map(y => ({ o, y }))).map((x, i) => computeStats([x.y], ownerLabel(x.o) + ' ' + x.y, pairColor(x.o, x.y, years), [x.o]))
+      : curOwners.map(o => computeStats(years, ownerLabel(o), ownerColor(o), [o]));
+  } else groups = compare ? years.map(y => computeStats([y], String(y), yearColor(y)))
+    : [computeStats(years, yearsText(years), years.length === 1 ? yearColor(years[0]) : 'var(--s' + ((model.years.length % 8) + 1) + ')')];
+  app.innerHTML = topbar() + heroSection(groups, years) +
+    section('compare', 'Side by side', compareSection(groups)) +
+    section('time', 'When you watched', timeSection(groups, years)) +
+    section('taste', 'Your taste', tasteSection(groups)) +
+    section('people', 'The people', peopleSection(groups, years)) +
+    section('superlatives', 'Superlatives', superSection(groups)) +
+    section('rewatches', 'On repeat', rewatchSection(groups)) +
+    section('movies', 'Every movie', allMoviesSection(groups)) +
+    section('tv', 'TV', tvSection(groups)) + footer();
+  window.scrollTo(0, y0);
+  renderStatus();
+  document.title = (curOwners.length === 1 ? possessive(curOwners[0] === ME ? state.name : curOwners[0]) : curOwners.map(ownerLabel).join(' vs ')) + ' ' + yearsText(years) + ' Wrapped';
+}
+
+// ======================= modal =======================
+const ROLE = { actor: 'Actor', director: 'Director', writer: 'Writer', composer: 'Composer', dop: 'Cinematographer', tvActor: 'TV actor', creator: 'TV creator' };
+function openModal(html) {
+  const m = $('#modal');
+  m.innerHTML = '<div class="m-body"><button class="m-close" aria-label="Close">×</button>' + html + '</div>';
+  if (!m.open) m.showModal();
+  m.querySelector('.m-body').scrollTop = 0;
+}
+function openTitle(id) {
+  const mine = x => x.id === id && curOwners.includes(x.owner);
+  const movies = model.movies.filter(mine), shows = model.shows.filter(mine), it = movies[0] || shows[0];
+  const whose = x => curOwners.length > 1 ? '<b>' + esc(ownerLabel(x.owner)) + '</b> ' : '';
+  if (!it) return;
+  const t = tm(id), o = om(id), isTv = it.kind === 'tv';
+  const meta = [it.year, it.runtime ? it.runtime + ' min' + (isTv ? ' per episode' : '') : '', o && o.rated, it.genresList.join(', ')].filter(Boolean).map(esc).join(' · ');
+  const scores = [it.imdb != null && ['IMDb', fmt1(it.imdb), it.votes ? fmtN(it.votes) + ' votes' : ''], o && o.rt != null && ['Rotten Tomatoes', o.rt + '%', ''],
+    o && o.meta != null && ['Metacritic', o.meta, ''], it.yourRating != null && ['You', it.yourRating + '/10', '']].filter(Boolean);
+  const people = isTv ? (t ? t.creators.map(p => p.n) : []) : (t && t.dir.length ? t.dir.map(p => p.n) : it.directorsList);
+  const box = !isTv && boxOf({ t, o });
+  const dl = [[isTv ? 'Created by' : 'Directed by', people.join(', ')], ['Language', t && t.lang ? langName(t.lang) : o && o.lang],
+    ['Country', t && t.countries.length ? t.countries.map(regionName).join(', ') : o && o.country], ['Network', t && t.networks ? t.networks.join(', ') : ''],
+    ['Box office', box ? fmtMoney(box.v) + ' ' + box.w : ''], ['Awards', o && o.awards]].filter(r => r[1]);
+  let watched;
+  if (isTv) watched = shows.map(s => '<div style="display:flex;gap:10px;align-items:center"><span>' + whose(s) + s.yearKey + '</span>' + seasonChips(s) + '</div>').join('');
+  else watched = movies.flatMap(m => m.watches).sort((a, b) => a.date - b.date).map(w => whose(w.item) + esc(fmtDateY(w.date)) + (w.est ? ' <span class="delta">(estimated)</span>' : '')).join('<br>');
+  const role = isTv ? 'tvActor' : 'actor';
+  const cast = t ? t.cast.slice(0, 12).map(c => {
+    const k = role + ':' + c.n.toLowerCase(), inner = avatar(c.n, c.p) + '<div>' + esc(c.n) + '</div><div class="ch">' + esc(c.c) + '</div>';
+    return personIndex.has(k) ? '<button data-person="' + esc(k) + '">' + inner + '</button>' : '<div style="text-align:center;font-size:12px">' + inner + '</div>';
+  }).join('') : '';
+  openModal('<div class="m-head">' + posterBox(id, it.title, '', 'w342') + '<div style="min-width:0"><h2 class="m-title">' + esc(it.title) + '</h2>' +
+    (it.originalTitle && it.originalTitle !== it.title ? '<div class="m-meta">' + esc(it.originalTitle) + '</div>' : '') + '<div class="m-meta">' + meta + '</div>' +
+    '<div class="m-scores">' + scores.map(s => '<div class="score"><b>' + esc(s[1]) + '</b>' + esc(s[0]) + (s[2] ? ' · ' + esc(s[2]) : '') + '</div>').join('') + '</div>' +
+    ((o && o.plot) || (t && t.overview) ? '<p class="m-plot">' + esc((o && o.plot) || t.overview) + '</p>' : '') +
+    '<dl class="m-dl">' + dl.map(r => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join('') + '<dt>' + (isTv ? 'Seasons watched' : 'Watched') + '</dt><dd>' + watched + '</dd></dl>' +
+    '<p><a href="https://www.imdb.com/title/' + esc(id) + '/" target="_blank" rel="noopener">Open on IMDb ↗</a></p></div></div>' +
+    (cast ? '<h3>Cast</h3><div class="cast-row">' + cast + '</div>' : ''));
+}
+function openPerson(key) {
+  const e = personIndex.get(key); if (!e) return;
+  const other = Object.keys(ROLE).filter(r => r !== e.role && personIndex.has(r + ':' + e.key)).map(r => ROLE[r] + ' on ' + plural(personIndex.get(r + ':' + e.key).credits.length, r === 'tvActor' || r === 'creator' ? 'show' : 'film'));
+  const credits = e.credits.slice().sort((a, b) => (b.imdb || 0) - (a.imdb || 0));
+  openModal('<div class="m-head">' + avatar(e.name, e.photo, 'lg') + '<div><h2 class="m-title">' + esc(e.name) + '</h2><div class="m-meta">' + esc(ROLE[e.role]) + ' · ' +
+    plural(e.credits.length, e.role === 'tvActor' || e.role === 'creator' ? 'show' : 'title') + (e.minutes ? ' · ' + fmtHours(e.minutes) + ' hours together' : '') + '</div>' +
+    (other.length ? '<div class="m-meta">Also: ' + esc(other.join(' · ')) + '</div>' : '') + '</div></div>' +
+    '<h3>What you watched</h3><div class="pgrid small">' + credits.map(c => posterCard({ id: c.id, title: c.title, sub: c.extra ? 'as ' + esc(c.extra) : (c.imdb ? 'IMDb ' + fmt1(c.imdb) : '') })).join('') + '</div>');
+}
+
+// ======================= import / export =======================
+function fixSelection() {
+  const OK = ownerKeys();
+  state.selOwners = new Set([...state.selOwners].filter(k => OK.includes(k)));
+  if (!state.selOwners.size && OK.length) state.selOwners.add(OK[0]);
+  const yrs = ownerYears(curOwnerList());
+  state.selYears = new Set([...state.selYears].filter(y => yrs.includes(y)));
+  if (!state.selYears.size && yrs.length) state.selYears.add(yrs[yrs.length - 1]);
+  if (!state.types.size) state.types = new Set(['movie', 'tv']);
+}
+const saveUI = () => save(LS.ui, { years: [...state.selYears], types: [...state.types], mode: state.mode, owners: [...state.selOwners] });
+// Only the visitor's own files are stored; preset files come from default-data.js on every load.
+const saveFiles = () => save(LS.files, state.files.filter(f => !f.preset));
+function presetFiles() {
+  if (!DEF) return [];
+  const hidden = new Set(load(LS.hidden, []));
+  return (DEF.files || []).filter(f => !hidden.has(f.name))
+    .map(f => ({ name: f.name, owner: DEF.owner || 'Owner', preset: true, rows: parseCSV(f.text).map(normalizeRow).filter(r => r.id && r.created) }));
+}
+async function importFiles(list) {
+  let added = 0; const before = new Set(ownerYears([ME])), hadMine = ownerKeys().includes(ME);
+  for (const file of list) {
+    if (!/\.csv$/i.test(file.name)) { toast(file.name + ' is not a CSV file.'); continue; }
+    const rows = parseCSV(await file.text()).map(normalizeRow).filter(r => r.id && r.created);
+    if (!rows.length) { toast(file.name + ': no IMDb rows found (needs Const and Created columns).', 5000); continue; }
+    const i = state.files.findIndex(f => f.name === file.name && ownerOf(f) === ME), entry = { name: file.name, owner: ME, rows };
+    if (i >= 0) state.files[i] = entry; else state.files.push(entry);
+    added++;
+  }
+  if (!added) return;
+  rebuildModel();
+  // First import of your own files: switch to them (the others stay one click away under "Who").
+  if (!hadMine) { state.selOwners = new Set([ME]); state.selYears = new Set(); }
+  ownerYears([ME]).filter(y => !before.has(y)).forEach(y => state.selYears.add(y));
+  fixSelection(); saveFiles(); saveUI(); render();
+  const others = ownerKeys().filter(k => k !== ME);
+  toast('Imported ' + plural(added, 'file') + '.' + (!hadMine && others.length ? ' Select ' + others.join(', ') + ' under Who to compare.' : ''), 5000);
+  if (!IS_EXPORT) enrich();
+}
+function download(text, filename, mime) {
+  const url = URL.createObjectURL(new Blob([text], { type: mime }));
+  const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function exportPage() {
+  const ids = new Set(model.movies.map(m => m.id).concat(model.shows.map(s => s.id))), cache = {};
+  ids.forEach(id => { if (state.cache[id]) cache[id] = state.cache[id]; });
+  const payload = { files: state.files, cache, name: state.name, ui: { years: [...state.selYears], types: [...state.types], mode: state.mode, owners: [...state.selOwners] } };
+  const json = JSON.stringify(payload).replace(/</g, '\\u003c');
+  const endS = '<' + '/script>', title = document.title;
+  const html = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + esc(title) +
+    '</title>\n<style id="app-style">' + $('#app-style').textContent + '</style>\n</head>\n<body>\n<div id="app"></div>\n<div id="tooltip" role="tooltip" hidden></div>\n<dialog id="modal"></dialog>\n' +
+    '<script>window.WRAPPED_EMBED = ' + json + ';' + endS + '\n<script id="app-script">' + $('#app-script').textContent + endS + '\n</body>\n</html>\n';
+  download(html, title.replace(/[\\/:*?"<>|]/g, '') + '.html', 'text/html');
+}
+async function importCache(file) {
+  try {
+    const d = JSON.parse(await file.text()), c = d.cache || d; let n = 0;
+    Object.keys(c).forEach(id => { if (/^tt\d+$/.test(id)) { state.cache[id] = Object.assign({}, state.cache[id], c[id]); n++; } });
+    save(LS.cache, state.cache); render(); toast('Loaded details for ' + plural(n, 'title') + '.');
+  } catch (e) { toast('That file is not a Wrapped details cache.'); }
+}
+
+// ======================= events =======================
+function bindEvents() {
+  const tip = $('#tooltip');
+  const place = (x, y) => {
+    const r = tip.getBoundingClientRect(); let L = x + 14, T = y + 14;
+    if (L + r.width > innerWidth - 8) L = x - r.width - 14;
+    if (T + r.height > innerHeight - 8) T = y - r.height - 14;
+    tip.style.left = Math.max(4, L) + 'px'; tip.style.top = Math.max(4, T) + 'px';
+  };
+  const hideX = () => document.querySelectorAll('.xhair').forEach(x => x.setAttribute('visibility', 'hidden'));
+  document.addEventListener('mousemove', e => {
+    const tgt = e.target.closest ? e.target : null;
+    const lh = tgt && tgt.closest('.line-hit');
+    if (lh) {
+      const c = lineCharts[lh.getAttribute('data-chart')]; if (!c) return;
+      const rect = lh.ownerSVGElement.getBoundingClientRect();
+      const d = Math.max(0, Math.min(365, Math.round(((e.clientX - rect.left) / rect.width * c.W - c.pl) / c.iw * 365)));
+      const xl = document.getElementById(lh.getAttribute('data-chart') + '-x');
+      if (xl) { xl.setAttribute('x1', c.X(d)); xl.setAttribute('x2', c.X(d)); xl.setAttribute('visibility', 'visible'); }
+      const ref = c.lines[0] ? c.lines[0].year : 2001;
+      tip.textContent = fmtDate(addDays(new Date(ref, 0, 1), d)) + '\n' + c.lines.map(l => l.label + ': ' + (d < l.cum.length ? fmtN(l.cum[d]) : '–')).join('\n');
+      tip.hidden = false; place(e.clientX, e.clientY); return;
+    }
+    hideX();
+    const t = tgt && tgt.closest('[data-tip]');
+    if (t) { tip.textContent = t.getAttribute('data-tip'); tip.hidden = false; place(e.clientX, e.clientY); } else tip.hidden = true;
+  });
+  document.addEventListener('mouseleave', () => { tip.hidden = true; hideX(); });
+  document.addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
+
+  document.addEventListener('toggle', e => {
+    const d = e.target; if (!d.dataset || !d.dataset.fold) return;
+    if (d.open) state.folds.add(d.dataset.fold); else state.folds.delete(d.dataset.fold);
+  }, true);
+  document.addEventListener('click', e => {
+    const el = e.target.closest('button, [data-title], [data-person]');
+    const modal = $('#modal');
+    if (e.target === modal) { modal.close(); return; }
+    if (!el) return;
+    const menu = el.closest('details.menu'); if (menu && el.tagName === 'BUTTON') menu.removeAttribute('open');
+    const d = el.dataset;
+    if (d.year) {
+      const y = +d.year;
+      if (state.selYears.has(y)) { if (state.selYears.size > 1) state.selYears.delete(y); } else state.selYears.add(y);
+      saveUI(); render();
+    } else if (d.type) {
+      if (state.types.has(d.type)) { if (state.types.size > 1) state.types.delete(d.type); } else state.types.add(d.type);
+      saveUI(); render();
+    } else if (d.owner) {
+      if (state.selOwners.has(d.owner)) { if (state.selOwners.size > 1) state.selOwners.delete(d.owner); } else state.selOwners.add(d.owner);
+      fixSelection(); saveUI(); render();
+    } else if (d.mode) { state.mode = d.mode; saveUI(); render(); }
+    else if (d.remove != null) {
+      const f = state.files.splice(+d.remove, 1)[0];
+      if (f && f.preset) save(LS.hidden, [...new Set(load(LS.hidden, []).concat(f.name))]);
+      rebuildModel(); fixSelection(); saveFiles(); saveUI(); render();
+    } else if (d.info) {
+      const box = document.getElementById(d.info); box.hidden = !box.hidden; el.setAttribute('aria-expanded', String(!box.hidden));
+    } else if (d.title) openTitle(d.title);
+    else if (d.person) openPerson(d.person);
+    else if (el.classList.contains('m-close')) modal.close();
+    else if (d.act === 'import') $('#file-input').click();
+    else if (d.act === 'export') exportPage();
+    else if (d.act === 'print') window.print();
+    else if (d.act === 'export-cache') download(JSON.stringify({ version: 1, cache: state.cache }), 'wrapped-details-cache.json', 'application/json');
+    else if (d.act === 'import-cache') $('#cache-input').click();
+    else if (d.act === 'retry') {
+      Object.keys(state.cache).forEach(id => { const c = state.cache[id]; if (c.tmdb && c.tmdb.miss) delete c.tmdb; if (c.omdb && c.omdb.miss) delete c.omdb; });
+      enrich();
+    } else if (d.act === 'clear') {
+      if (confirm('Remove all files? Cached posters and details are kept.')) {
+        if (DEF) save(LS.hidden, (DEF.files || []).map(f => f.name));
+        state.files = []; rebuildModel(); fixSelection(); saveFiles(); render();
+      }
+    } else if (d.act === 'restore') {
+      save(LS.hidden, []);
+      state.files = presetFiles().concat(state.files.filter(f => !f.preset));
+      rebuildModel(); if (DEF) state.selOwners.add(DEF.owner); fixSelection(); saveUI(); render(); enrich();
+    }
+  });
+  document.addEventListener('change', e => {
+    if (e.target.id === 'file-input' && e.target.files.length) importFiles([...e.target.files]);
+    if (e.target.id === 'cache-input' && e.target.files[0]) importCache(e.target.files[0]);
+  });
+  // Editable name in the title
+  document.addEventListener('keydown', e => { if (e.target.classList && e.target.classList.contains('name') && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+  document.addEventListener('focusout', e => {
+    if (!e.target.classList || !e.target.classList.contains('name')) return;
+    let t = e.target.textContent.trim().replace(/['’]s?$/i, '').trim();
+    if (/^(my|you|your)$/i.test(t)) t = '';
+    state.name = t; save(LS.name, t); render();
+  });
+  // Broken images fall back to the title / initials
+  document.addEventListener('error', e => {
+    const img = e.target; if (!img || img.tagName !== 'IMG') return;
+    const fb = img.parentElement && img.parentElement.querySelector('.poster-fallback, .initials');
+    if (fb) fb.hidden = false; img.remove();
+  }, true);
+  // Drag & drop anywhere
+  let depth = 0;
+  const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  document.addEventListener('dragenter', e => { if (hasFiles(e)) { e.preventDefault(); depth++; document.body.classList.add('dragging'); } });
+  document.addEventListener('dragleave', e => { if (hasFiles(e) && --depth <= 0) { depth = 0; document.body.classList.remove('dragging'); } });
+  document.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+  document.addEventListener('drop', e => {
+    if (!hasFiles(e)) return; e.preventDefault(); depth = 0; document.body.classList.remove('dragging');
+    const fs = [...e.dataTransfer.files];
+    fs.filter(f => /\.json$/i.test(f.name)).forEach(importCache);
+    const csv = fs.filter(f => !/\.json$/i.test(f.name)); if (csv.length) importFiles(csv);
+  });
+}
+
+// ======================= init =======================
+function init() {
+  if (EMBED) { state.files = EMBED.files || []; state.cache = EMBED.cache || {}; state.name = EMBED.name || ''; }
+  else {
+    state.files = presetFiles().concat(load(LS.files, []).map(f => Object.assign({ owner: ME }, f, { preset: false })));
+    state.cache = load(LS.cache, {}); const n = load(LS.name, null); state.name = n == null ? (CFG.name || '') : n;
+  }
+  // Optional pre-fetched details shipped next to index.html (details-cache.js) save API calls.
+  const seed = window.WRAPPED_SEED_CACHE || {};
+  Object.keys(seed).forEach(id => { state.cache[id] = Object.assign({}, seed[id], state.cache[id]); });
+  rebuildModel();
+  const ui = EMBED ? EMBED.ui : load(LS.ui, null);
+  if (ui) { state.selYears = new Set(ui.years || []); if (ui.types && ui.types.length) state.types = new Set(ui.types); state.mode = ui.mode || 'combined'; state.selOwners = new Set(ui.owners || []); }
+  // First visit to a hosted copy: show the owner's files with all their years.
+  if (!ui && DEF && ownerKeys().includes(DEF.owner)) { state.selOwners = new Set([DEF.owner]); state.selYears = new Set(ownerYears([DEF.owner])); }
+  fixSelection(); bindEvents(); render();
+  if (!IS_EXPORT) enrich();
+}
+init();
+})();
+</script>
+</body>
+</html>

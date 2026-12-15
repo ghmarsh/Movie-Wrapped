@@ -1,0 +1,5 @@
+# API keys stay local; the deployed copy is generated from GitHub secrets.
+config.js
+# Build output
+_site/
+default-data.js
