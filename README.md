@@ -2,6 +2,8 @@
 
 A Spotify-Wrapped-style page for movies and TV, built from IMDb list exports (CSV). Everything runs in the browser.
 
+https://ghmarsh.github.io/Movie-Wrapped/
+
 The hosted site opens with Grant's lists from [`data/`](data). Visitors can:
 
 - remove those files (×), or bring them back from **More → Restore**;
