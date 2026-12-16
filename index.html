@@ -251,6 +251,14 @@ footer { color: var(--text-2); font-size: 12px; padding: 48px 0 40px; }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: #0b0b0b;
   padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 300; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
 @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } .m-head { flex-direction: column; } }
+/* Phones: the top bar wraps to several lines, so let it scroll away; three posters per row. */
+@media (max-width: 600px) {
+  .topbar { position: static; }
+  .pgrid, .pgrid.small { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
+  .pc-top { font-size: 10px; letter-spacing: .03em; margin-top: 6px; }
+  .pc-title { font-size: 13px; }
+  .pc-sub, .pc-tie { font-size: 12px; }
+}
 
 /* ---------- print (light) ---------- */
 @media print {
