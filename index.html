@@ -251,9 +251,46 @@ footer { color: var(--text-2); font-size: 12px; padding: 48px 0 40px; }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: #0b0b0b;
   padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 300; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
 @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } .m-head { flex-direction: column; } }
-/* Phones: the top bar wraps to several lines, so let it scroll away; three posters per row. */
+/* Phones: the top bar wraps to several lines, so let it scroll away; everything except the charts is scaled down. */
 @media (max-width: 600px) {
   .topbar { position: static; }
+  .wrap { padding: 0 14px; }
+  .hero { padding: 40px 0 28px; }
+  .hero h1 { font-size: 34px; margin-bottom: 8px; }
+  .hero .sub { font-size: 15px; margin-bottom: 20px; }
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .tile { padding: 10px; }
+  .tile .v { font-size: 22px; }
+  .tile .l { font-size: 11px; line-height: 1.3; }
+  section.sec { padding: 36px 0 4px; }
+  .sec-head { margin-bottom: 14px; gap: 10px; }
+  .sec h2 { font-size: 26px; }
+  .sec h3 { font-size: 16px; margin: 22px 0 10px; }
+  .card, .fig { padding: 12px; }
+  .col-head { font-size: 17px; }
+  .callouts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .callout { padding: 10px 12px; gap: 10px; }
+  .callout .c-val { font-size: 16px; }
+  .callout .c-lbl { font-size: 10px; letter-spacing: .04em; }
+  .callout .c-sub { font-size: 12px; }
+  .callout .mini { width: 34px; }
+  .pairs { font-size: 13px; }
+  .people-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .person-card { padding: 12px; }
+  .person-top { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .avatar.lg { width: 56px; height: 56px; font-size: 18px; }
+  .person-name { font-size: 15px; }
+  .person-metric { font-size: 12px; }
+  .runners { margin-top: 10px; padding-top: 10px; gap: 6px; }
+  .runners button { font-size: 12px; gap: 8px; }
+  .runners .mt { font-size: 11px; white-space: normal; }
+  .avatar.sm { width: 28px; height: 28px; font-size: 10px; }
+  .m-body { padding: 16px; }
+  .m-head .poster { width: 120px; }
+  .m-title { font-size: 22px; }
+  .m-meta, .m-plot, .m-dl { font-size: 13px; }
+  .cast-row { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px; }
+  .cast-row .avatar { width: 56px; height: 56px; font-size: 16px; }
   .pgrid, .pgrid.small { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
   .pc-top { font-size: 10px; letter-spacing: .03em; margin-top: 6px; }
   .pc-title { font-size: 13px; }
