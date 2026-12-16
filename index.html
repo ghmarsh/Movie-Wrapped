@@ -244,7 +244,7 @@ dialog#modal::backdrop { background: rgba(0,0,0,.7); }
 .dropzone h1 { font-size: 44px; letter-spacing: -.03em; margin: 0 0 8px; }
 .dropzone ol { text-align: left; color: var(--text-2); display: inline-block; margin: 16px 0; }
 body.dragging .dropzone, body.dragging::after { border-color: var(--s1); }
-body.dragging::after { content: "Drop CSV files to import"; position: fixed; inset: 12px; border: 3px dashed var(--s1); border-radius: 20px;
+body.dragging::after { content: "Drop CSV or ZIP files to import"; position: fixed; inset: 12px; border: 3px dashed var(--s1); border-radius: 20px;
   background: rgba(11,11,11,.85); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; z-index: 200; }
 .delta { font-size: 12px; color: var(--text-2); white-space: nowrap; }
 footer { color: var(--text-2); font-size: 12px; padding: 48px 0 40px; }
@@ -362,8 +362,10 @@ function parseCSV(text) {
   }
   if (field || row.length) { row.push(field); rows.push(row); }
   const head = (rows.shift() || []).map(h => h.trim());
-  return rows.filter(r => r.length > 1 || (r[0] || '').trim())
-             .map(r => Object.fromEntries(head.map((h, i) => [h, r[i] == null ? '' : r[i]])));
+  const out = rows.filter(r => r.length > 1 || (r[0] || '').trim())
+                  .map(r => Object.fromEntries(head.map((h, i) => [h, r[i] == null ? '' : r[i]])));
+  out.head = head;
+  return out;
 }
 // Keep only the columns we use, accepting a few alternate IMDb header names.
 function normalizeRow(r) {
@@ -376,6 +378,56 @@ function normalizeRow(r) {
     year: num(g('Year')), genres: g('Genres'), votes: num(g('Num Votes')), release: g('Release Date'),
     directors: g('Directors'), yourRating: num(g('Your Rating')),
   };
+}
+
+// ----- Letterboxd exports: diary.csv (one row per watch), ratings.csv, or the whole export ZIP.
+const LB_NAME = 'Letterboxd diary';
+const normTitle = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+const lbKey = (name, year) => 'lb:' + normTitle(name) + '|' + (year || '');
+// What a parsed CSV is, judged by its headers.
+function csvKind(rows) {
+  const h = new Set(rows.head || []);
+  if (!h.has('Letterboxd URI')) return 'imdb';
+  if (h.has('Watched Date') && !h.has('Review')) return 'lb-diary';
+  if (h.has('Rating') && !h.has('Watched Date')) return 'lb-ratings';
+  return 'lb-other';
+}
+const lbDiaryRows = rows => rows.map(r => ({ key: lbKey(r.Name, r.Year), title: (r.Name || '').trim(), year: num(r.Year),
+  date: (r['Watched Date'] || r.Date || '').trim(), rating: num(r.Rating), rewatch: /^yes$/i.test((r.Rewatch || '').trim()) }))
+  .filter(r => r.title && parseDate(r.date));
+const lbRatings = rows => Object.fromEntries(rows.filter(r => r.Name && num(r.Rating) != null).map(r => [lbKey(r.Name, r.Year), num(r.Rating)]));
+const starText = s => '\u2605'.repeat(Math.floor(s)) + (s % 1 ? '\u00bd' : '');
+const myRating = it => it.stars != null ? starText(it.stars) : it.yourRating + '/10';
+// TMDb genre names, renamed to IMDb's so both sources share one set of genres.
+const TMDB_GENRE = { 'Science Fiction': 'Sci-Fi', 'TV Movie': '' };
+const imdbGenres = t => t && t.genres ? t.genres.map(g => TMDB_GENRE[g] != null ? TMDB_GENRE[g] : g).filter(Boolean).join(', ') : '';
+// One CSV -> an IMDb list, a Letterboxd diary, or Letterboxd ratings (which are merged into the diary).
+function parseExport(text) {
+  const rows = parseCSV(text), kind = csvKind(rows);
+  if (kind === 'imdb') return { kind, rows: rows.map(normalizeRow).filter(r => r.id && r.created) };
+  if (kind === 'lb-diary') return { kind, rows: lbDiaryRows(rows) };
+  if (kind === 'lb-ratings') return { kind, ratings: lbRatings(rows) };
+  return { kind };
+}
+// Minimal ZIP reader (stored or deflated entries), enough for Letterboxd's export.
+async function readZip(file) {
+  const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer);
+  let e = buf.length - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('Not a ZIP file');
+  const out = [], n = dv.getUint16(e + 10, true);
+  for (let i = 0, p = dv.getUint32(e + 16, true); i < n && dv.getUint32(p, true) === 0x02014b50; i++) {
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nl));
+    p += 46 + nl + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true);
+    out.push({ name, text: async () => {
+      const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), data = buf.subarray(start, start + size);
+      if (method === 0) return new TextDecoder().decode(data);
+      if (method !== 8) throw new Error('Unsupported ZIP compression');
+      return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    } });
+  }
+  return out;
 }
 
 // ======================= model =======================
@@ -405,8 +457,8 @@ function makeItem(r) {
 }
 
 function rebuildModel() {
-  const seen = new Set(); const movies = [], shows = [], watches = [];
-  for (const f of state.files) for (const r of f.rows) {
+  const seen = new Set(); const movies = [], shows = [], watches = [], lbFiles = [];
+  for (const f of state.files) { if (f.source === 'letterboxd') { lbFiles.push(f); continue; } for (const r of f.rows) {
     const key = ownerOf(f) + '|' + r.id + '|' + r.created;
     if (!r.id || !r.created || seen.has(key) || SKIP_TYPES.test(r.type)) continue;
     seen.add(key);
@@ -436,12 +488,52 @@ function rebuildModel() {
       }
       movies.push(it);
     }
-  }
+  } }
+  addLetterboxd(lbFiles, movies, watches);
   watches.sort((x, y) => x.date - y.date);
   const years = new Set(watches.map(w => w.date.getFullYear()));
   shows.forEach(s => years.add(s.yearKey));
   model = { movies, shows, watches, years: [...years].sort((a, b) => a - b) };
 }
+
+// Letterboxd diary dates are the real watch days (no offset), one entry per watch.
+// Each film is matched to IMDb through TMDb (matchLb). Its facts come from an IMDb list with the same film
+// when one is loaded (so both sources agree), otherwise from TMDb and OMDb.
+function addLetterboxd(files, movies, watches) {
+  if (!files.length) return;
+  const facts = new Map(), had = new Set();
+  movies.forEach(m => {
+    facts.set(m.id, m);   // later files are newer exports
+    // The same person's IMDb watches (within a day) aren't counted twice.
+    m.watches.forEach(w => { for (let k = -1; k <= 1; k++) had.add(m.owner + '|' + m.id + '|' + dayKey(addDays(w.date, k))); });
+  });
+  const groups = new Map();
+  files.forEach(f => f.rows.forEach(r => {
+    const k = ownerOf(f) + '|' + r.key; let g = groups.get(k);
+    if (!g) groups.set(k, g = { owner: ownerOf(f), r, rows: [], ratings: f.ratings || {} });
+    g.rows.push(r);
+  }));
+  for (const g of groups.values()) {
+    const r = g.r, m = info(r.key).lb, id = m && m.id ? m.id : r.key, t = tm(id), o = om(id), x = facts.get(id);
+    const rows = g.rows.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+    const rated = rows.filter(e => e.rating != null);
+    const stars = rated.length ? rated[rated.length - 1].rating : g.ratings[r.key] != null ? g.ratings[r.key] : null;
+    const dates = rows.map(e => parseDate(e.date)).filter(d => !had.has(g.owner + '|' + id + '|' + dayKey(d)));
+    if (!dates.length) continue;
+    const it = { id, title: r.title, originalTitle: x ? x.originalTitle : (t && t.otitle) || '', type: 'Movie', desc: '', kind: 'movie',
+      imdb: x ? x.imdb : o && o.imdb != null ? o.imdb : null, votes: x ? x.votes : o && o.votes != null ? o.votes : null,
+      runtime: x ? x.runtime : (t && t.runtime) || null, year: r.year || (x && x.year) || null,
+      genres: x ? x.genres : imdbGenres(t), release: x ? x.release : (t && t.release) || '',
+      directors: x ? x.directors : t ? t.dir.map(p => p.n).join(', ') : '',
+      yourRating: stars != null ? stars * 2 : null, stars, source: 'letterboxd', tmdbId: m && m.tmdb, owner: g.owner,
+      created: dayKey(dates[0]), createdD: dates[0], modifiedD: dates[dates.length - 1], times: dates.length };
+    Object.assign(it, { genresList: splitList(it.genres), directorsList: splitList(it.directors), releaseD: parseDate(it.release) });
+    it.watches = dates.map((d, i) => ({ item: it, date: d, n: i + 1, est: false }));
+    it.watches.forEach(w => watches.push(w));
+    movies.push(it);
+  }
+}
+const hasLb = () => state.files.some(f => f.source === 'letterboxd');
 
 // ----- owners: whose files these are. 'me' = files the visitor imported; presets carry the owner's name.
 const ME = 'me';
@@ -494,6 +586,7 @@ function trimMovie(d) {
   return { kind: 'movie', id: d.id, poster: d.poster_path, backdrop: d.backdrop_path, lang: d.original_language,
     countries: (d.production_countries || []).map(c => c.iso_3166_1), revenue: d.revenue || 0, budget: d.budget || 0,
     runtime: d.runtime || 0, tagline: d.tagline || '', overview: (d.overview || '').slice(0, 400),
+    genres: (d.genres || []).map(g => g.name), release: d.release_date || '', otitle: d.original_title || '',
     cast: ((d.credits && d.credits.cast) || []).slice(0, 12).map(c => Object.assign(P(c), { c: c.character || '' })),
     dir: uniqP(crew.filter(c => c.job === 'Director')).map(P),
     wri: uniqP(crew.filter(c => c.department === 'Writing')).slice(0, 6).map(P),
@@ -511,6 +604,32 @@ function trimTv(d) {
       .map(c => Object.assign(P(c), { c: ((c.roles || [])[0] || {}).character || '', e: c.total_episode_count || 0 })),
     creators: (d.created_by || []).map(P) };
 }
+// Letterboxd gives only title + year. Search TMDb (where Letterboxd's film data comes from) and take the IMDb ID from the details.
+// Candidates from a search with the year and one without (release years can differ by one, e.g. festival vs. wide release);
+// the best has the exact title, then the same year, then the most votes (so a same-name short doesn't beat the feature).
+async function matchLb(job) {
+  const yr = m => +String(m.release_date || '').slice(0, 4);
+  const search = async (title, extra) => { const r = await tmdbGet('/search/movie?include_adult=false&query=' + encodeURIComponent(title) + (extra || '')); return (r && r.results) || []; };
+  const best = async title => {
+    const want = normTitle(title), seen = new Set();
+    const list = (job.year ? await search(title, '&primary_release_year=' + job.year) : []).concat(await search(title))
+      .filter(m => !seen.has(m.id) && seen.add(m.id) && (!job.year || Math.abs(yr(m) - job.year) <= 1));
+    const score = m => (normTitle(m.title) === want || normTitle(m.original_title) === want ? 3 : 0) + (yr(m) === job.year ? 1 : 0) + Math.log10((m.vote_count || 0) + 1);
+    return list.sort((a, b) => score(b) - score(a))[0];
+  };
+  // "Title: Subtitle" may be listed by its main title only.
+  const hit = await best(job.title) || (/[:–—-]/.test(job.title) ? await best(job.title.split(/\s*[:–—]\s*|\s+-\s+/)[0]) : null);
+  const d = hit && await tmdbGet('/movie/' + hit.id + '?append_to_response=credits');
+  if (!d) { setCache(job.key, 'lb', { miss: 1 }); return; }
+  const id = /^tt\d+$/.test(d.imdb_id || '') ? d.imdb_id : 'tmdb:' + d.id;
+  setCache(id, 'tmdb', trimMovie(d));
+  setCache(job.key, 'lb', { id, tmdb: d.id });
+}
+const lbPending = () => {
+  const m = new Map();
+  state.files.forEach(f => { if (f.source === 'letterboxd') f.rows.forEach(r => { if (!info(r.key).lb && !m.has(r.key)) m.set(r.key, { id: r.key, key: r.key, title: r.title, year: r.year }); }); });
+  return [...m.values()];
+};
 async function fetchTmdb(job) {
   const f = await tmdbGet('/find/' + job.id + '?external_source=imdb_id');
   if (!f) { setCache(job.id, 'tmdb', { miss: 1 }); return; }
@@ -540,7 +659,7 @@ async function fetchOmdb(job) {
   setCache(job.id, 'omdb', { rated: na(d.Rated), awards: na(d.Awards), plot: na(d.Plot), poster: na(d.Poster),
     box: num(na(d.BoxOffice)), rt: rt ? num(rt.Value) : null, meta: num(na(d.Metascore)),
     lang: na(d.Language), country: na(d.Country), actors: splitList(na(d.Actors)), oscars: osc ? +osc[1] : 0,
-    totalSeasons: num(na(d.totalSeasons)) });
+    totalSeasons: num(na(d.totalSeasons)), imdb: num(na(d.imdbRating)), votes: num(na(d.imdbVotes)) });
 }
 
 let enrichDirty = false, enrichRunning = false;
@@ -559,25 +678,38 @@ async function enrich() {
   if (enrichRunning) return;
   const hasTmdb = !!(CFG.tmdbToken || CFG.tmdbKey), hasOmdb = !!CFG.omdbKey;
   if (!hasTmdb && !hasOmdb) { renderStatus(); return; }
-  const all = new Map();
-  model.movies.forEach(m => all.set(m.id, { id: m.id, isTv: false }));
-  model.shows.forEach(s => all.set(s.id, { id: s.id, isTv: true }));
-  const jobs = [...all.values()];
-  const needT = hasTmdb ? jobs.filter(j => !info(j.id).tmdb) : [];
-  const needO = hasOmdb ? jobs.filter(j => !info(j.id).omdb) : [];
-  if (!needT.length && !needO.length) { renderStatus(); return; }
+  const lbJobs = hasTmdb ? lbPending() : [];
+  const detailJobs = () => {
+    const all = new Map();
+    model.movies.forEach(m => all.set(m.id, { id: m.id, isTv: false }));
+    model.shows.forEach(s => all.set(s.id, { id: s.id, isTv: true }));
+    const jobs = [...all.values()].filter(j => /^tt\d+$/.test(j.id));
+    // Letterboxd films without an IMDb list to copy from get their IMDb rating from OMDb.
+    const needRating = new Set(model.movies.filter(m => m.source === 'letterboxd' && m.imdb == null).map(m => m.id));
+    return { needT: hasTmdb ? jobs.filter(j => !info(j.id).tmdb) : [],
+             needO: hasOmdb ? jobs.filter(j => { const o = info(j.id).omdb; return !o || (needRating.has(j.id) && !o.miss && o.imdb === undefined); }) : [] };
+  };
+  let { needT, needO } = detailJobs();
+  if (!lbJobs.length && !needT.length && !needO.length) { renderStatus(); return; }
   enrichRunning = true; omdbStopped = false;
-  Object.assign(state.fetch, { active: true, done: 0, total: needT.length + needO.length, errors: 0 });
+  Object.assign(state.fetch, { active: true, done: 0, total: lbJobs.length + (lbJobs.length ? 0 : needT.length + needO.length), errors: 0 });
   renderStatus();
   const tick = setInterval(() => {
-    if (enrichDirty) { enrichDirty = false; save(LS.cache, state.cache); scheduleRender(); }
+    if (enrichDirty) { enrichDirty = false; save(LS.cache, state.cache); if (hasLb()) rebuildModel(); scheduleRender(); }
     renderStatus();
   }, 1500);
   const done = () => { state.fetch.done++; };
+  if (lbJobs.length) {
+    await pool(lbJobs, 4, matchLb, done);
+    rebuildModel();
+    ({ needT, needO } = detailJobs());
+    state.fetch.total += needT.length + needO.length;
+  }
   await Promise.all([pool(needT, 4, fetchTmdb, done), pool(needO, 2, fetchOmdb, done)]);
   clearInterval(tick);
   enrichRunning = false; state.fetch.active = false;
   save(LS.cache, state.cache); enrichDirty = false;
+  if (hasLb()) rebuildModel();
   if (omdbStopped) toast('Reached today\'s OMDb limit. Remaining titles will load tomorrow.', 6000);
   render();
 }
@@ -1058,9 +1190,9 @@ function superlatives(g) {
     pick('Audiences loved it more', gap, x => 'Metascore ' + x.o.meta + ' \u00b7 Audience ' + fmtN(x.it.imdb * 10) + ' (IMDb \u00d710)', -1,
       'The biggest gap in the audience\u2019s favor: the IMDb audience rating \u00d710 compared with the Metascore (0\u2013100, from professional critics).'),
     pick('Most Oscars', x => x.o && x.o.oscars ? x.o.oscars : null, x => plural(x.o.oscars, 'Oscar') + ' won', 1, 'The most Academy Awards won.'),
-    pick('Your favorite', x => x.it.yourRating, x => 'You gave it ' + x.it.yourRating + '/10', 1, 'Your highest rating on IMDb.'),
-    pick('You liked it more than everyone', yr, x => 'You ' + x.it.yourRating + ' \u00b7 IMDb ' + fmt1(x.it.imdb), 1, 'Where your rating beats the IMDb average by the most.'),
-    pick('Hot take', yr, x => 'You ' + x.it.yourRating + ' \u00b7 IMDb ' + fmt1(x.it.imdb), -1, 'Where your rating falls furthest below the IMDb average.'),
+    pick('Your favorite', x => x.it.yourRating, x => 'You gave it ' + myRating(x.it), 1, 'Your highest rating. Letterboxd stars count as 2 points each out of 10.'),
+    pick('You liked it more than everyone', yr, x => 'You ' + x.it.yourRating + '/10 \u00b7 IMDb ' + fmt1(x.it.imdb), 1, 'Where your rating (out of 10; Letterboxd stars \u00d72) beats the IMDb average by the most.'),
+    pick('Hot take', yr, x => 'You ' + x.it.yourRating + '/10 \u00b7 IMDb ' + fmt1(x.it.imdb), -1, 'Where your rating (out of 10; Letterboxd stars \u00d72) falls furthest below the IMDb average.'),
   ].filter(Boolean);
 }
 function superSection(groups) {
@@ -1156,14 +1288,14 @@ function topbar() {
       '<div class="seg" role="group" aria-label="View mode"><button class="chip" data-mode="combined" aria-pressed="' + !cmp + '">Combined</button>' +
       '<button class="chip" data-mode="compare" aria-pressed="' + cmp + '"' + (canCompare ? '' : ' disabled title="Select two or more years to compare"') + '>Compare</button></div>' : '') +
     '<span class="spacer"></span><div class="actions">' +
-    '<button class="btn primary" data-act="import">Import CSV</button>' +
+    '<button class="btn primary" data-act="import" title="IMDb CSVs, or a Letterboxd export (ZIP or diary.csv)">Import files</button>' +
     (hasData ? '<button class="btn" data-act="export" title="Save a standalone HTML copy of this page">Export page</button><button class="btn" data-act="print">Print / PDF</button>' : '') +
     '<details class="menu"><summary class="btn">More</summary><div class="menu-items">' +
       (IS_EXPORT ? '' : '<button data-act="retry">Retry titles missing details</button><button data-act="export-cache">Export details cache (.json)</button><button data-act="import-cache">Import details cache (.json)</button>') +
       (DEF && load(LS.hidden, []).length ? '<button data-act="restore">Restore ' + esc(possessive(DEF.owner)) + ' files</button>' : '') +
       (hasData ? '<button data-act="clear">Remove all files</button>' : '') + '</div></details></div>' +
-    '<input type="file" id="file-input" accept=".csv,text/csv" multiple hidden><input type="file" id="cache-input" accept=".json,application/json" hidden>' +
-    '</div>' + (files ? '<div class="wrap" style="padding-bottom:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="files">' + files + '<button class="file-add" data-act="import" title="Add more CSV files" aria-label="Add more CSV files">+</button></div><div class="status" id="status"></div></div>' : '<div class="wrap"><div class="status" id="status"></div></div>') + '</nav>';
+    '<input type="file" id="file-input" accept=".csv,.zip,text/csv,application/zip" multiple hidden><input type="file" id="cache-input" accept=".json,application/json" hidden>' +
+    '</div>' + (files ? '<div class="wrap" style="padding-bottom:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="files">' + files + '<button class="file-add" data-act="import" title="Add more files (IMDb CSV or Letterboxd)" aria-label="Add more files">+</button></div><div class="status" id="status"></div></div>' : '<div class="wrap"><div class="status" id="status"></div></div>') + '</nav>';
 }
 function renderStatus() {
   const el = $('#status'); if (!el) return;
@@ -1174,17 +1306,21 @@ function renderStatus() {
   const f = state.fetch;
   if (f.active) { el.innerHTML = '<span>Loading posters & details… ' + fmtN(f.done) + ' / ' + fmtN(f.total) + '</span><div class="progress"><div style="width:' + (f.total ? f.done / f.total * 100 : 0) + '%"></div></div>'; return; }
   const have = [...ids].filter(id => tm(id) || om(id)).length;
-  el.textContent = fmtN(have) + ' / ' + fmtN(ids.size) + ' titles have details' + (f.errors ? ' · ' + plural(f.errors, 'lookup') + ' failed' : '');
+  const miss = model.movies.filter(m => m.source === 'letterboxd' && /^lb:/.test(m.id) && (info(m.id).lb || {}).miss);
+  el.innerHTML = esc(fmtN(have) + ' / ' + fmtN(ids.size) + ' titles have details' + (f.errors ? ' · ' + plural(f.errors, 'lookup') + ' failed' : '')) +
+    (miss.length ? ' · <span title="' + esc('Not found on TMDb:\n' + miss.map(m => m.title + (m.year ? ' (' + m.year + ')' : '')).join('\n')) + '" style="text-decoration:underline dotted">' +
+      plural(miss.length, 'Letterboxd film') + ' not found</span>' : '') +
+    (hasLb() && !CFG.tmdbToken && !CFG.tmdbKey ? ' · Letterboxd films need a TMDb key for details' : '');
 }
 function emptyState() {
-  return '<div class="wrap"><div class="dropzone"><h1>Your year in movies & TV</h1><p class="sub" style="color:var(--text-2)">Import one or more IMDb list exports (CSV) to build your Wrapped.</p>' +
-    '<button class="btn primary" data-act="import" style="font-size:16px;padding:10px 18px">Import CSV files</button>' +
+  return '<div class="wrap"><div class="dropzone"><h1>Your year in movies & TV</h1><p class="sub" style="color:var(--text-2)">Import your IMDb lists or your Letterboxd export to build your Wrapped.</p>' +
+    '<button class="btn primary" data-act="import" style="font-size:16px;padding:10px 18px">Import files</button>' +
     '<p class="empty-note">or drag & drop them anywhere on this page' + (DEF ? ' \u00b7 <button class="linkish" data-act="restore">show ' + esc(possessive(DEF.owner)) + ' Wrapped</button>' : '') + '</p><ol>' +
-    '<li>On IMDb, open your list and choose <b>Export</b>; download the CSV from <b>Your exports</b>.</li>' +
-    '<li>Movie and TV lists can be mixed, and several years can be imported at once.</li>' +
-    '<li>Movie rewatches: add a note like “Twice” or “3 times”. TV: list seasons like “Season 2, 3” (repeat a number for a rewatch).</li></ol></div></div>';
+    '<li><b>IMDb:</b> open your list and choose <b>Export</b>; download the CSV from <b>Your exports</b>. Movie and TV lists can be mixed, and several years can be imported at once.</li>' +
+    '<li>IMDb rewatches: add a note like “Twice” or “3 times”. TV: list seasons like “Season 2, 3” (repeat a number for a rewatch).</li>' +
+    '<li><b>Letterboxd</b> (films): <b>Settings → Data → Export your data</b>, then import the ZIP, or its <b>diary.csv</b> and <b>ratings.csv</b>. Each diary entry counts as one watch.</li></ol></div></div>';
 }
-const footer = () => '<footer><div class="wrap">Built from your IMDb exports. Posters, people and details from <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> and ' +
+const footer = () => '<footer><div class="wrap">Built from your IMDb and Letterboxd exports. Posters, people and details from <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> and ' +
   '<a href="https://www.omdbapi.com" target="_blank" rel="noopener">OMDb</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</div></footer>';
 
 let renderTimer = null;
@@ -1235,7 +1371,7 @@ function openTitle(id) {
   const t = tm(id), o = om(id), isTv = it.kind === 'tv';
   const meta = [it.year, it.runtime ? it.runtime + ' min' + (isTv ? ' per episode' : '') : '', o && o.rated, it.genresList.join(', ')].filter(Boolean).map(esc).join(' · ');
   const scores = [it.imdb != null && ['IMDb', fmt1(it.imdb), it.votes ? fmtN(it.votes) + ' votes' : ''], o && o.rt != null && ['Rotten Tomatoes', o.rt + '%', ''],
-    o && o.meta != null && ['Metacritic', o.meta, ''], it.yourRating != null && ['You', it.yourRating + '/10', '']].filter(Boolean);
+    o && o.meta != null && ['Metacritic', o.meta, ''], it.yourRating != null && ['You', myRating(it), '']].filter(Boolean);
   const people = isTv ? (t ? t.creators.map(p => p.n) : []) : (t && t.dir.length ? t.dir.map(p => p.n) : it.directorsList);
   const box = !isTv && boxOf({ t, o });
   const dl = [[isTv ? 'Created by' : 'Directed by', people.join(', ')], ['Language', t && t.lang ? langName(t.lang) : o && o.lang],
@@ -1244,6 +1380,9 @@ function openTitle(id) {
   let watched;
   if (isTv) watched = shows.map(s => '<div style="display:flex;gap:10px;align-items:center"><span>' + whose(s) + s.yearKey + '</span>' + seasonChips(s) + '</div>').join('');
   else watched = movies.flatMap(m => m.watches).sort((a, b) => a.date - b.date).map(w => whose(w.item) + esc(fmtDateY(w.date)) + (w.est ? ' <span class="delta">(estimated)</span>' : '')).join('<br>');
+  const lbIt = movies.find(m => m.source === 'letterboxd');
+  const links = [/^tt\d+$/.test(id) && ['https://www.imdb.com/title/' + id + '/', 'IMDb'],
+    lbIt && [lbIt.tmdbId ? 'https://letterboxd.com/tmdb/' + lbIt.tmdbId + '/' : 'https://letterboxd.com/search/films/' + encodeURIComponent(it.title) + '/', 'Letterboxd']].filter(Boolean);
   const role = isTv ? 'tvActor' : 'actor';
   const cast = t ? t.cast.slice(0, 12).map(c => {
     const k = role + ':' + c.n.toLowerCase(), inner = avatar(c.n, c.p) + '<div>' + esc(c.n) + '</div><div class="ch">' + esc(c.c) + '</div>';
@@ -1254,7 +1393,7 @@ function openTitle(id) {
     '<div class="m-scores">' + scores.map(s => '<div class="score"><b>' + esc(s[1]) + '</b>' + esc(s[0]) + (s[2] ? ' · ' + esc(s[2]) : '') + '</div>').join('') + '</div>' +
     ((o && o.plot) || (t && t.overview) ? '<p class="m-plot">' + esc((o && o.plot) || t.overview) + '</p>' : '') +
     '<dl class="m-dl">' + dl.map(r => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join('') + '<dt>' + (isTv ? 'Seasons watched' : 'Watched') + '</dt><dd>' + watched + '</dd></dl>' +
-    '<p><a href="https://www.imdb.com/title/' + esc(id) + '/" target="_blank" rel="noopener">Open on IMDb ↗</a></p></div></div>' +
+    '<p>' + links.map(l => '<a href="' + esc(l[0]) + '" target="_blank" rel="noopener">Open on ' + l[1] + ' ↗</a>').join(' \u00b7 ') + '</p></div></div>' +
     (cast ? '<h3>Cast</h3><div class="cast-row">' + cast + '</div>' : ''));
 }
 function openPerson(key) {
@@ -1282,20 +1421,52 @@ const saveUI = () => save(LS.ui, { years: [...state.selYears], types: [...state.
 const saveFiles = () => save(LS.files, state.files.filter(f => !f.preset));
 function presetFiles() {
   if (!DEF) return [];
-  const hidden = new Set(load(LS.hidden, []));
-  return (DEF.files || []).filter(f => !hidden.has(f.name))
-    .map(f => ({ name: f.name, owner: DEF.owner || 'Owner', preset: true, rows: parseCSV(f.text).map(normalizeRow).filter(r => r.id && r.created) }));
+  const hidden = new Set(load(LS.hidden, [])), owner = DEF.owner || 'Owner', out = [], ratings = {};
+  (DEF.files || []).forEach(f => {
+    const p = parseExport(f.text);
+    if (p.kind === 'imdb') out.push({ name: f.name, owner, preset: true, rows: p.rows });
+    else if (p.kind === 'lb-diary') out.push({ name: f.name, owner, preset: true, source: 'letterboxd', rows: p.rows, ratings });
+    else if (p.kind === 'lb-ratings') Object.assign(ratings, p.ratings);
+  });
+  return out.filter(f => !hidden.has(f.name));
+}
+// Reads the chosen files: CSVs as-is; from a Letterboxd ZIP only the top-level diary and ratings (not deleted/ or orphaned/).
+async function readImports(list) {
+  const out = [];
+  for (const file of list) {
+    if (/\.zip$/i.test(file.name)) {
+      try {
+        const entries = (await readZip(file)).filter(e => /^(diary|ratings)\.csv$/i.test(e.name));
+        if (!entries.some(e => /diary/i.test(e.name))) toast(file.name + ': no diary.csv in this ZIP.', 5000);
+        for (const e of entries) out.push({ name: e.name, text: await e.text() });
+      } catch (e) { toast(file.name + ' could not be opened as a ZIP file.', 5000); }
+    } else if (/\.csv$/i.test(file.name)) out.push({ name: file.name, text: await file.text() });
+    else toast(file.name + ' is not a CSV or ZIP file.');
+  }
+  return out;
 }
 async function importFiles(list) {
   let added = 0; const before = new Set(ownerYears([ME])), hadMine = ownerKeys().includes(ME);
-  for (const file of list) {
-    if (!/\.csv$/i.test(file.name)) { toast(file.name + ' is not a CSV file.'); continue; }
-    const rows = parseCSV(await file.text()).map(normalizeRow).filter(r => r.id && r.created);
-    if (!rows.length) { toast(file.name + ': no IMDb rows found (needs Const and Created columns).', 5000); continue; }
-    const i = state.files.findIndex(f => f.name === file.name && ownerOf(f) === ME), entry = { name: file.name, owner: ME, rows };
-    if (i >= 0) state.files[i] = entry; else state.files.push(entry);
-    added++;
+  const parsed = (await readImports(list)).map(f => Object.assign(f, parseExport(f.text)));
+  const lbIdx = () => state.files.findIndex(f => f.source === 'letterboxd' && ownerOf(f) === ME);
+  for (const p of parsed) {
+    if (p.kind === 'imdb') {
+      if (!p.rows.length) { toast(p.name + ': no IMDb rows found (needs Const and Created columns).', 5000); continue; }
+      const i = state.files.findIndex(f => f.name === p.name && ownerOf(f) === ME && f.source !== 'letterboxd'), entry = { name: p.name, owner: ME, rows: p.rows };
+      if (i >= 0) state.files[i] = entry; else state.files.push(entry);
+      added++;
+    } else if (p.kind === 'lb-diary') {
+      if (!p.rows.length) { toast(p.name + ': the Letterboxd diary has no entries.', 5000); continue; }
+      // Re-importing replaces the earlier diary (a Letterboxd export always has the full history).
+      const i = lbIdx(), entry = { name: LB_NAME, owner: ME, source: 'letterboxd', rows: p.rows, ratings: i >= 0 ? state.files[i].ratings || {} : {} };
+      if (i >= 0) state.files[i] = entry; else state.files.push(entry);
+      added++;
+    } else if (p.kind === 'lb-other') toast(p.name + ' has no watch dates. Import diary.csv (or the whole Letterboxd ZIP) instead.', 6000);
   }
+  // Ratings fill in films whose diary entries aren't rated.
+  const rat = parsed.filter(p => p.kind === 'lb-ratings'), li = lbIdx();
+  if (rat.length && li >= 0) { rat.forEach(p => Object.assign(state.files[li].ratings, p.ratings)); added += rat.length; }
+  else if (rat.length) toast('Import ratings.csv together with diary.csv, or the whole Letterboxd ZIP.', 6000);
   if (!added) return;
   rebuildModel();
   // First import of your own files: switch to them (the others stay one click away under "Who").
@@ -1303,7 +1474,8 @@ async function importFiles(list) {
   ownerYears([ME]).filter(y => !before.has(y)).forEach(y => state.selYears.add(y));
   fixSelection(); saveFiles(); saveUI(); render();
   const others = ownerKeys().filter(k => k !== ME);
-  toast('Imported ' + plural(added, 'file') + '.' + (!hadMine && others.length ? ' Select ' + others.join(', ') + ' under Who to compare.' : ''), 5000);
+  const lbNote = parsed.some(p => p.kind === 'lb-diary') && !IS_EXPORT ? (CFG.tmdbToken || CFG.tmdbKey ? ' Matching Letterboxd films on TMDb…' : ' Letterboxd films need a TMDb key for details.') : '';
+  toast('Imported ' + plural(added, 'file') + '.' + lbNote + (!hadMine && others.length ? ' Select ' + others.join(', ') + ' under Who to compare.' : ''), 6000);
   if (!IS_EXPORT) enrich();
 }
 function download(text, filename, mime) {
@@ -1314,6 +1486,7 @@ function download(text, filename, mime) {
 function exportPage() {
   const ids = new Set(model.movies.map(m => m.id).concat(model.shows.map(s => s.id))), cache = {};
   ids.forEach(id => { if (state.cache[id]) cache[id] = state.cache[id]; });
+  state.files.forEach(f => { if (f.source === 'letterboxd') f.rows.forEach(r => { if (state.cache[r.key]) cache[r.key] = state.cache[r.key]; }); });
   const payload = { files: state.files, cache, name: state.name, ui: { years: [...state.selYears], types: [...state.types], mode: state.mode, owners: [...state.selOwners] } };
   const json = JSON.stringify(payload).replace(/</g, '\\u003c');
   const endS = '<' + '/script>', title = document.title;
@@ -1325,7 +1498,7 @@ function exportPage() {
 async function importCache(file) {
   try {
     const d = JSON.parse(await file.text()), c = d.cache || d; let n = 0;
-    Object.keys(c).forEach(id => { if (/^tt\d+$/.test(id)) { state.cache[id] = Object.assign({}, state.cache[id], c[id]); n++; } });
+    Object.keys(c).forEach(id => { if (/^(tt\d+$|tmdb:|lb:)/.test(id)) { state.cache[id] = Object.assign({}, state.cache[id], c[id]); n++; } });
     save(LS.cache, state.cache); render(); toast('Loaded details for ' + plural(n, 'title') + '.');
   } catch (e) { toast('That file is not a Wrapped details cache.'); }
 }
@@ -1397,7 +1570,7 @@ function bindEvents() {
     else if (d.act === 'export-cache') download(JSON.stringify({ version: 1, cache: state.cache }), 'wrapped-details-cache.json', 'application/json');
     else if (d.act === 'import-cache') $('#cache-input').click();
     else if (d.act === 'retry') {
-      Object.keys(state.cache).forEach(id => { const c = state.cache[id]; if (c.tmdb && c.tmdb.miss) delete c.tmdb; if (c.omdb && c.omdb.miss) delete c.omdb; });
+      Object.keys(state.cache).forEach(id => { const c = state.cache[id]; if (c.tmdb && c.tmdb.miss) delete c.tmdb; if (c.omdb && c.omdb.miss) delete c.omdb; if (c.lb && c.lb.miss) delete c.lb; });
       enrich();
     } else if (d.act === 'clear') {
       if (confirm('Remove all files? Cached posters and details are kept.')) {

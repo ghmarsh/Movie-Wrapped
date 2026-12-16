@@ -1,7 +1,8 @@
 // Copyright 2026 Grant.
 // Builds the GitHub Pages site into _site/:
 //   - copies index.html, details-cache.js and data/*.csv
-//   - bundles every CSV in data/ into default-data.js (shown to visitors by default)
+//   - bundles the IMDb lists and Letterboxd diary/ratings in data/ into default-data.js (shown to visitors by default);
+//     any other CSV (e.g. Letterboxd's profile.csv, which has an email field) is skipped and never published
 //   - writes config.js from environment variables (GitHub Actions secrets), so keys never live in the repo
 // Usage: node scripts/build.mjs   (env: OWNER_NAME, TMDB_TOKEN, TMDB_KEY, OMDB_KEY)
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync, rmSync, existsSync } from 'node:fs';
@@ -18,9 +19,15 @@ for (const f of ['index.html', 'details-cache.js']) copyFileSync(join(root, f), 
 
 const dataDir = join(root, 'data');
 const csvs = existsSync(dataDir) ? readdirSync(dataDir).filter(f => /\.csv$/i.test(f)).sort() : [];
-const files = csvs.map(name => {
-  copyFileSync(join(dataDir, name), join(out, 'data', name));
-  return { name, text: readFileSync(join(dataDir, name), 'utf8').replace(/^\uFEFF/, '') };
+// Same header checks as the page: an IMDb list has Const; a Letterboxd diary has Watched Date (not Review); ratings have Rating.
+const usable = head => head.includes('Letterboxd URI')
+  ? (head.includes('Watched Date') && !head.includes('Review')) || (head.includes('Rating') && !head.includes('Watched Date'))
+  : head.includes('Const');
+const files = csvs.map(name => ({ name, text: readFileSync(join(dataDir, name), 'utf8').replace(/^\uFEFF/, '') })).filter(f => {
+  const head = (f.text.split(/\r?\n/)[0] || '').split(',').map(h => h.replace(/"/g, '').trim());
+  if (!usable(head)) { console.log('Skipped data/' + f.name + ' (not an IMDb list or Letterboxd diary/ratings)'); return false; }
+  copyFileSync(join(dataDir, f.name), join(out, 'data', f.name));
+  return true;
 });
 const owner = env.OWNER_NAME || 'Grant';
 const js = obj => JSON.stringify(obj).replace(/</g, '\\u003c');
